@@ -22,7 +22,7 @@ jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     permissions:
       contents: write
       pull-requests: write
@@ -47,11 +47,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/analytics/prepare-pr.sh
-      - name: Collect daily traffic
+      - name: Aggregate Logpush deliveries from R2
         env:
           DATE: ${{ inputs.date }}
-          CLOUDFLARE_ANALYTICS_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_TOKEN }}
-          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          ANALYTICS_FIRST_FULL_DATE: ${{ vars.ANALYTICS_FIRST_FULL_DATE }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node scripts/analytics/collect.mjs ${DATE:+"$DATE"}
       - name: Create or update the data pull request
         env:

@@ -1,33 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { createNavigation } from './navigation.mjs';
+import { createLogDay, eventDay } from './log-day.mjs';
 import { loadKnownPaths } from './public-pages.mjs';
-import { collectEvents, validateEventSettings } from './request-events.mjs';
+import { readR2Logs } from './r2-logs.mjs';
 
 const dayMs = 86_400_000;
 const tokyoOffsetMs = 9 * 3_600_000;
 const dayInTokyo = (time) => new Date(time + tokyoOffsetMs).toISOString().slice(0, 10);
 const midnight = (date) => Date.parse(`${date}T00:00:00+09:00`);
-
-const settingsQuery = `query Settings($zoneTag: string!) {
-  viewer { zones(filter: { zoneTag: $zoneTag }) {
-    settings {
-      httpRequestsAdaptiveGroups { enabled notOlderThan maxDuration }
-      httpRequestsAdaptive { enabled availableFields maxPageSize notOlderThan maxDuration }
-    }
-  } }
-}`;
-
-const trafficQuery = `query DailyTraffic($zoneTag: string!, $start: Time!, $end: Time!) {
-  viewer { zones(filter: { zoneTag: $zoneTag }) {
-    httpRequestsAdaptiveGroups(limit: 1, filter: {
-      datetime_geq: $start
-      datetime_lt: $end
-      clientRequestHTTPHost: "daiksud.me"
-      requestSource: "eyeball"
-    }) { count sum { visits edgeResponseBytes } }
-  } }
-}`;
 
 function validDate(date) {
   return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
@@ -36,10 +16,6 @@ function validDate(date) {
 
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const positive = (value) => count(value) && value > 0;
-
-function validCounts({ requests, visits, responseBytes }) {
-  return [requests, visits, responseBytes].every(count);
-}
 
 function onlyKeys(object, keys) {
   return object !== null && typeof object === 'object' && !Array.isArray(object)
@@ -74,103 +50,51 @@ function readDays(original, yesterday) {
   const days = new Map();
   for (const record of archive.days) {
     if (!onlyKeys(record, ['date', 'requests', 'visits', 'responseBytes', 'navigation'])
-      || !validDate(record.date) || record.date > yesterday || !validCounts(record) || days.has(record.date)
+      || !validDate(record.date) || record.date > yesterday || days.has(record.date)
+      || !count(record.requests) || !count(record.responseBytes) || (Object.hasOwn(record, 'visits') && !count(record.visits))
       || (Object.hasOwn(record, 'navigation') && !validNavigation(record.navigation))) {
       throw new Error('Invalid or duplicate day in analytics archive');
     }
-    days.set(record.date, record);
+    // The legacy GraphQL visit metric cannot be reconstructed from these logs.
+    const { visits, ...retained } = record;
+    days.set(record.date, retained);
   }
   return days;
 }
 
-function trafficForDay(date, groups) {
-  if (!Array.isArray(groups) || groups.length > 1) throw new Error(`Invalid traffic data for ${date}`);
-  if (!groups.length) return { date, requests: 0, visits: 0, responseBytes: 0 };
-  const group = groups[0];
-  const record = { date, requests: group?.count, visits: group?.sum?.visits, responseBytes: group?.sum?.edgeResponseBytes };
-  if (!validCounts(record)) throw new Error(`Invalid traffic counts for ${date}`);
-  return record;
-}
-
 export async function collect({
-  date, archivePath = 'public/_analytics', now = new Date(), fetchImpl = fetch, knownPaths,
-  token = process.env.CLOUDFLARE_ANALYTICS_TOKEN, zoneId = process.env.CLOUDFLARE_ZONE_ID,
+  date, archivePath = 'public/_analytics', now = new Date(), readLogs = readR2Logs, knownPaths,
+  firstFullDate = process.env.ANALYTICS_FIRST_FULL_DATE, warn = console.warn,
 } = {}) {
-  if (!token || !zoneId) throw new Error('CLOUDFLARE_ANALYTICS_TOKEN and CLOUDFLARE_ZONE_ID are required');
+  if (!validDate(firstFullDate)) throw new Error('Set ANALYTICS_FIRST_FULL_DATE to the first full Tokyo log date (YYYY-MM-DD)');
   const yesterday = dayInTokyo(now.getTime() - dayMs);
-  const target = date ?? yesterday;
-  if (!validDate(target) || target > yesterday) throw new Error('Expected a completed Tokyo date in YYYY-MM-DD format');
+  // At 03:17 JST the oldest preceding day in a 14-day retention period is already partial.
+  const oldest = dayInTokyo(now.getTime() - 13 * dayMs);
+  const first = firstFullDate > oldest ? firstFullDate : oldest;
+  if (date !== undefined && (!validDate(date) || date < first || date > yesterday)) {
+    throw new Error('Expected a complete Tokyo log date within the last 13 days (YYYY-MM-DD)');
+  }
 
   const original = await readFile(archivePath, 'utf8');
   const days = readDays(original, yesterday);
 
-  async function queryZone(query, variables = {}) {
-    let response;
-    try {
-      response = await fetchImpl('https://api.cloudflare.com/client/v4/graphql', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, variables: { zoneTag: zoneId, ...variables } }),
-        signal: AbortSignal.timeout(30_000),
-      });
-    } catch {
-      throw new Error('Cloudflare Analytics request failed');
+  if (first <= yesterday) {
+    const paths = knownPaths ?? await loadKnownPaths();
+    const observations = new Map();
+    const last = midnight(date ?? yesterday);
+    for (let start = midnight(date ?? first); start <= last; start += dayMs) {
+      observations.set(dayInTokyo(start), createLogDay(paths));
     }
-    if (!response.ok) throw new Error(`Cloudflare Analytics returned HTTP ${response.status}`);
-    let payload;
-    try {
-      payload = await response.json();
-    } catch {
-      throw new Error('Invalid JSON in Cloudflare response');
+    await readLogs({
+      onRow(stream, row) {
+        observations.get(eventDay(row))?.add(stream, row);
+      },
+    });
+    for (const [day, observation] of observations) {
+      const result = observation.result();
+      if (result) days.set(day, { date: day, ...result });
+      else warn(`Skipping incomplete log data for ${day}`);
     }
-    const { data, errors } = payload ?? {};
-    if (errors != null && !Array.isArray(errors)) throw new Error('Invalid Cloudflare error response');
-    if (errors?.length) throw new Error('Cloudflare Analytics GraphQL query failed');
-    const zones = data?.viewer?.zones;
-    if (!Array.isArray(zones) || zones.length !== 1 || !zones[0]) throw new Error('Cloudflare did not return the requested zone');
-    return zones[0];
-  }
-
-  const { settings } = await queryZone(settingsQuery);
-  const limits = settings?.httpRequestsAdaptiveGroups;
-  if (limits?.enabled !== true || !Number.isSafeInteger(limits.notOlderThan) || limits.notOlderThan <= 0
-    || !Number.isSafeInteger(limits.maxDuration) || limits.maxDuration < dayMs / 1000) {
-    throw new Error('Cloudflare did not grant a full day of HTTP traffic analytics');
-  }
-  const eventLimits = validateEventSettings(settings.httpRequestsAdaptive);
-  const trafficOldest = now.getTime() - limits.notOlderThan * 1000;
-  const eventOldest = now.getTime() - eventLimits.notOlderThan * 1000;
-  const targetStart = midnight(target);
-  const trafficExpired = targetStart < trafficOldest;
-  const eventsExpired = targetStart < eventOldest;
-  // A historical refresh can use retained totals or events independently. A
-  // new day needs totals, and a scheduled run must complete yesterday's data.
-  if ((trafficExpired && (!days.has(target) || eventsExpired)) || (!date && (trafficExpired || eventsExpired))) {
-    throw new Error(`${target} is outside the Cloudflare retention window for a complete day`);
-  }
-
-  // A manual run selects one day. Scheduled runs also repair holes since the archive began.
-  const first = date ?? [...days.keys()].sort()[0] ?? target;
-  const startDay = Math.max(midnight(first), midnight(dayInTokyo(Math.min(trafficOldest, eventOldest))));
-  for (let start = startDay; start <= targetStart; start += dayMs) {
-    const day = dayInTokyo(start);
-    const existing = days.get(day);
-    let record = existing;
-    if (start >= trafficOldest && (!existing || day === target)) {
-      const zone = await queryZone(trafficQuery, {
-        start: new Date(start).toISOString(), end: new Date(start + dayMs).toISOString(),
-      });
-      record = trafficForDay(day, zone.httpRequestsAdaptiveGroups);
-      if (existing?.navigation) record.navigation = existing.navigation;
-    }
-    if (!record) continue;
-    if (start >= eventOldest && (!record.navigation || day === target)) {
-      knownPaths ??= await loadKnownPaths();
-      const navigation = createNavigation(knownPaths);
-      await collectEvents({ queryZone, limits: eventLimits, start, end: start + dayMs, add: navigation.add });
-      record.navigation = navigation.result();
-    }
-    days.set(day, record);
   }
 
   const sorted = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));

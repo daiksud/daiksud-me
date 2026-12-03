@@ -75,7 +75,7 @@ tags:
 
 ### 日別アクセス統計
 
-`GET https://daiksud.me/_analytics` は認証なしで、保存済みの全日分を `application/json` で返します。`timezone` は `Asia/Tokyo`、`days` は日付の昇順です。最新の集計は次のコマンドで取得できます。初回収集前の `days` は空配列です。
+`GET https://daiksud.me/_analytics` は、保存済みの全日分を認証なしで `application/json` として返します。`timezone` は `Asia/Tokyo`、`days` は日付の昇順です。初回収集前の `days` は空配列です。
 
 ```sh
 curl -fsS https://daiksud.me/_analytics | jq '.days[-1]'
@@ -84,24 +84,17 @@ curl -fsS https://daiksud.me/_analytics | jq '.days[-1]'
 | フィールド | 内容 |
 | --- | --- |
 | `date` | 日本時間の集計日（YYYY-MM-DD） |
-| `requests` | daiksud.me が受けた HTTP リクエスト数 |
-| `visits` | 外部サイトからの流入や直接アクセスとして Cloudflare が計上した訪問数 |
-| `responseBytes` | レスポンスの合計転送バイト数 |
-| `navigation.observedUniqueIps` | 公開ページへのアクセスで、その日に観測した異なる IP アドレスの数 |
-| `navigation.pages[]` | 公開ページの `path` と、そこで観測した `observedUniqueIps` |
-| `navigation.transitions[]` | 同じサイト内の参照元ページ `from`、移動先ページ `to` と、観測したリクエストの回数 `count` |
+| `requests` | daiksud.me の HTTP アクセスログで観測した外部リクエスト数。画像、エラーなども含む |
+| `responseBytes` | 同じリクエストの `EdgeResponseBytes` の合計 |
+| `navigation.observedUniqueIps` | 公開 HTML ページへのアクセスでその日に観測した異なる IP の数 |
+| `navigation.pages[]` | 公開ページの `path` と、そのページで観測した `observedUniqueIps` |
+| `navigation.transitions[]` | 同一サイト内の別の公開ページを参照元に持つリクエストの `from`、`to` と回数 `count` |
 
-集計には Cloudflare HTTP Traffic の `httpRequestsAdaptiveGroups` を使い、ホストが `daiksud.me`、リクエスト元が `eyeball` の通信を数えます。[Cloudflare の指標の定義](https://developers.cloudflare.com/analytics/graphql-api/migration-guides/graphql-api-analytics/)
+ページ別集計の対象は、ビルド時点の公開ページに対する GET のうち、HTML を HTTP 200 で返したものです。重複は日全体と各ページで除きます。同じ IP から2ページを見ると、日全体では1件、各ページでは1件ずつです。回線の共有や IP の変更があるため、訪問者の実人数とは異なります。リファラーを伴わない閲覧もページ別の値には含まれます。公開するパスにはクエリやフラグメントを含めません。
 
-`navigation` はサンプリングされうる HTTP リクエスト（`httpRequestsAdaptive`）から集計します。対象はビルド時点の公開ページで、GET に対して HTML を HTTP 200 で返したものです。日全体と各ページでそれぞれ IP の重複を除きます。同じ IP から 2 ページを見た場合、日全体では 1 件、各ページでは 1 件ずつです。共有回線や IP の変更があるため、この値は訪問者の実人数とは一致しないことがあります。
+Cloudflare Logpush が非公開の R2 に配信したログを使います。GitHub Actions は毎日 03:17 JST に前日までの直近13日分を再集計し、遅れて届いたログの訂正も同じ Draft PR にまとめます。PR を手動マージすると本番に反映されます。入力を確認できない日や2配信が一致しない日は直前の値を維持し、新規の日は欠番になります。公開値はその時点で到着したログに基づきます。
 
-ページ間の遷移は、リクエストの参照元が `https://daiksud.me` の別の公開ページを示すたびに 1 回と数えます。外部・不明の参照元と再読み込みは遷移に含めません。保存するのは公開ページのパスと集計値だけです。正規化した IP は、各集計日の処理開始時に生成する 32 バイトの乱数を秘密鍵として HMAC-SHA-256 で仮名化します。鍵と仮名はランナーのメモリ内でだけ使い、同じ日を再取得する際にも鍵を生成し直します。
-
-[収集ワークフロー](.github/workflows/analytics.yml)は毎日 03:17 JST に前日分を取得します。GitHub の Actions Secret `CLOUDFLARE_ANALYTICS_TOKEN` に Analytics の読み取り用トークン、Actions Variable `CLOUDFLARE_ZONE_ID` に daiksud.me の Zone ID を設定してください。初回は前日分から開始します。その後は Cloudflare の保持期間内で欠けた日を補います。特定の日を再取得するには、Actions の **Run workflow** で `main` を選び、日本時間の日付を `YYYY-MM-DD` で指定します。[Cloudflare のトークン設定](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
-
-既存の日付に `navigation` がなければ、その日のページと遷移は未計測です。イベントの保持期間内なら次回の収集で補完します。正常に計測して対象が 0 件だった日は `observedUniqueIps: 0` と空の配列を記録します。収集時には必要なフィールドと取得上限を確認します。参照元の `clientRequestReferer` が許可されていない場合や、1 秒に絞っても取得件数が上限に達した場合は、その実行を中止して保存済みの統計を維持します。[Cloudflare のデータセット設定](https://developers.cloudflare.com/analytics/graphql-api/features/discovery/settings/)
-
-データに差分があると Draft PR が作成されます。開いている更新 PR があれば、その PR に追記します。書き込み権限を持つ人が PR で **Approve workflows to run** を選び、CI と Preview で更新内容を確認してマージします。Preview ではその PR の統計、本番ではデプロイ済みの `main` の統計を取得できます。[GitHub の自動作成 PR の仕様](https://docs.github.com/en/actions/concepts/security/github_token)
+R2 の生ログの保持期限は14日です。IP は集計日ごとに生成する秘密鍵を使ってランナーのメモリ内で HMAC-SHA-256 に変換します。再実行時にも新しい鍵を使います。GitHub と公開 JSON に保存するのは日付・公開ページのパス・集計値だけです。[初期設定・再集計の手順](docs/analytics.md)
 
 ### タグの定義
 
