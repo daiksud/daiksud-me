@@ -22,9 +22,9 @@ description: ルート直下のURLで記事とプロフィールを読み、記�
 
 #### Scenario: POST-02 記事名が既存のルートと競合する
 
-- Given: `posts.md` または `tags.md` が存在する
+- Given: `posts.md`、`tags.md`、`404.md`、`_analytics.md` のいずれかが存在する
 - When: サイトを生成する
-- Then: 対象の記事名を示してビルドが失敗し、既存の一覧ページを上書きしない
+- Then: 対象の記事名とルートの競合を示してビルドが失敗する
 
 ### Rule: プロフィールにも共通の記事表示を使う
 

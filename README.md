@@ -49,7 +49,7 @@ Astroで構築した静的サイトです。ビルドの出力先は `dist/` で
 
 本文にh2またはh3の見出しが2件以上ある記事には目次を表示します。画面幅1000px以上では、記事の右側に幅208pxの独立したペインを置き、スクロールに追従させます。それより狭い画面では、ヘッダーと本文の間に「この記事の目次」を開閉できる形で表示します。詳しい受入条件は[記事の目次](docs/features/table-of-contents.feature.md)を参照してください。
 
-既存の一覧ページ `/posts` と `/tags` を保護するため、記事名が `posts` または `tags` の場合はビルドエラーにします。旧パス `/posts/<slug>` にはページもリダイレクトも生成しません。詳しい受入条件は[個別記事のルートと共通表示](docs/features/posts.feature.md)を参照してください。
+記事名が `posts`、`tags`、`404`、`_analytics` のいずれかで、既存のルートと競合する場合はビルドエラーにします。旧パス `/posts/<slug>` にはページもリダイレクトも生成しません。詳しい受入条件は[個別記事のルートと共通表示](docs/features/posts.feature.md)を参照してください。
 
 frontmatterは次の形式で記述します。
 
@@ -72,6 +72,27 @@ tags:
 共通フッターから `/rss.xml` にリンクし、各ページのHTMLのheadにもフィードを検出できるよう `https://daiksud.me/rss.xml` を記載します。静的フィードには、プロフィールを含む `/posts` と同じ記事の概要を、公開日の新しい順に掲載します。記事リンクとGUIDには、ローカルビルドやPreviewビルドでも本番のオリジンを使い、末尾のスラッシュを付けません。概要や更新日を編集しても、元の公開日とフィード上の識別情報は維持します。
 
 受入条件は[RSSの購読と検出](docs/features/rss.feature.md)を参照してください。フィードには記事全文のHTMLを含めません。読者はフィードのリンクから元の記事を開きます。
+
+### 日別アクセス統計
+
+`GET https://daiksud.me/_analytics` は認証なしで、保存済みの全日分を `application/json` で返します。`timezone` は `Asia/Tokyo`、`days` は日付の昇順です。最新の集計は次のコマンドで取得できます。初回収集前の `days` は空配列です。
+
+```sh
+curl -fsS https://daiksud.me/_analytics | jq '.days[-1]'
+```
+
+| フィールド | 内容 |
+| --- | --- |
+| `date` | 日本時間の集計日（YYYY-MM-DD） |
+| `requests` | daiksud.me が受けた HTTP リクエスト数 |
+| `visits` | 外部サイトからの流入や直接アクセスとして Cloudflare が計上した訪問数 |
+| `responseBytes` | レスポンスの合計転送バイト数 |
+
+集計には Cloudflare HTTP Traffic の `httpRequestsAdaptiveGroups` を使い、ホストが `daiksud.me`、リクエスト元が `eyeball` の通信を数えます。[Cloudflare の指標の定義](https://developers.cloudflare.com/analytics/graphql-api/migration-guides/graphql-api-analytics/)
+
+[収集ワークフロー](.github/workflows/analytics.yml)は毎日 03:17 JST に前日分を取得します。GitHub の Actions Secret `CLOUDFLARE_ANALYTICS_TOKEN` に Analytics の読み取り用トークン、Actions Variable `CLOUDFLARE_ZONE_ID` に daiksud.me の Zone ID を設定してください。初回は前日分から開始します。その後は Cloudflare の保持期間内で欠けた日を補います。特定の日を再取得するには、Actions の **Run workflow** で `main` を選び、日本時間の日付を `YYYY-MM-DD` で指定します。[Cloudflare のトークン設定](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
+
+データに差分があると Draft PR が作成されます。開いている更新 PR があれば、その PR に追記します。書き込み権限を持つ人が PR で **Approve workflows to run** を選び、CI と Preview で更新内容を確認してマージします。Preview ではその PR の統計、本番ではデプロイ済みの `main` の統計を取得できます。[GitHub の自動作成 PR の仕様](https://docs.github.com/en/actions/concepts/security/github_token)
 
 ### タグの定義
 

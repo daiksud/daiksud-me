@@ -8,7 +8,7 @@
     "check": "astro check",
     "build": "astro build",
     "test": "vitest run src tests/content.build.test.mjs",
-    "test:ci": "node --test ./tests/ci/preview.test.mjs && python3 -B -m unittest discover -s tests/ci -p 'test_*.py'",
+    "test:ci": "node --test tests/ci/*.test.mjs && python3 -B -m unittest discover -s tests/ci -p 'test_*.py'",
     "test:smoke": "node scripts/ci/smoke.mjs",
     "test:unit": "vitest run src",
     "test:integration": "vitest run tests/content.build.test.mjs",
