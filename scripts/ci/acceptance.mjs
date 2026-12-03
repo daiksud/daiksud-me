@@ -1,15 +1,36 @@
+import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { serveBuild } from '../../tests/acceptance/server.mjs';
 
+const execute = promisify(execFile);
+
+async function checkAnalytics(previewUrl) {
+  const snapshot = JSON.parse(await readFile('public/_analytics', 'utf8'));
+  assert.deepEqual(JSON.parse(await readFile('dist/_analytics', 'utf8')), snapshot,
+    'The build publishes the repository analytics snapshot');
+  if (previewUrl) {
+    const response = await fetch(new URL('/_analytics', previewUrl), {
+      redirect: 'manual', signal: AbortSignal.timeout(15_000),
+    });
+    assert.equal(response.status, 200, 'The public analytics URL responds directly');
+    assert.match(response.headers.get('content-type') ?? '', /^application\/json(?:\s*;|$)/i);
+    const source = process.env.PREVIEW_SOURCE_SHA;
+    const expected = source
+      ? JSON.parse((await execute('git', ['show', `${source}:public/_analytics`])).stdout)
+      : snapshot;
+    assert.deepEqual(await response.json(), expected, 'Preview serves the analytics snapshot from the deployed commit');
+  }
+}
+
 async function runAcceptance(previewUrl) {
-  const execute = promisify(execFile);
   const outputRoot = 'test-results/acceptance';
   const local = await serveBuild();
   try {
     await mkdir(outputRoot, { recursive: true });
+    await checkAnalytics(previewUrl);
     const commands = [
       [process.execPath, ['--run', 'test:integration'], 'integration'],
       [process.execPath, ['tests/acceptance/reader.browser.mjs', local.url], 'local'],
