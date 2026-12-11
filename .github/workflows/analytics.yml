@@ -1,0 +1,64 @@
+name: Collect Cloudflare analytics
+
+on:
+  schedule:
+    - cron: '17 18 * * *' # 03:17 Asia/Tokyo
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Tokyo date to collect (YYYY-MM-DD). Leave empty for the daily update.'
+        type: string
+        required: false
+
+permissions: {}
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: analytics-update
+  queue: max
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      DATA_BRANCH: automation/daily-analytics
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the published page paths
+        run: pnpm run build
+      - name: Include unpublished days
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/analytics/prepare-pr.sh
+      - name: Aggregate Logpush deliveries from R2
+        env:
+          DATE: ${{ inputs.date }}
+          ANALYTICS_FIRST_FULL_DATE: ${{ vars.ANALYTICS_FIRST_FULL_DATE }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ vars.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/analytics/collect.mjs ${DATE:+"$DATE"}
+      - name: Create or update the data pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PENDING_HEAD: ${{ steps.pending.outputs.head }}
+          REUSE_PENDING: ${{ steps.pending.outputs.reuse }}
+        run: bash scripts/analytics/publish-pr.sh
