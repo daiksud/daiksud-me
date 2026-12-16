@@ -24,3 +24,9 @@ catalog:
       tone: muted
     - slug: devops
       tone: muted
+    - slug: itil
+      tone: purple
+    - slug: itsm
+      tone: cyan
+    - slug: certification
+      tone: yellow
