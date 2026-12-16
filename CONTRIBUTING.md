@@ -6,7 +6,7 @@
 
 PRタイトルとコミットはConventional Commitsに従います。例は `fix: 記事リンクを修正する`、`feat: タグによる絞り込みを追加する`、`docs: 開発手順を更新する` です。必要ならscopeを付け、破壊的変更は `!` または `BREAKING CHANGE:` で示します。PRLintはタイトルと本文を1つのコミットメッセージとしてcommitlintで検証します。DependabotのPRはこの検査から除外します。
 
-既存の必須CI、Previewデプロイ、レビューと未解決スレッドを確認し、保護ルールを満たしてsquash mergeします。タイトルと本文は最終的なsquash commitの記録になるため、目的・動作・検証結果を単独で理解できる形に整えてください。リリース公開の仕組みは設けません。
+既存の必須CI、Previewデプロイ、レビューと未解決スレッドを確認し、保護ルールを満たしてsquash mergeします。タイトルと本文は最終的なsquash commitの記録になるため、目的・動作・検証結果を単独で理解できる形に整えてください。ワークフローと同一リポジトリAction（`$/...`）の依存関係は `.github/workflows/actions.lock` で固定しており、変更時は `gh actions-lock` で更新して `gh actions-lock --verify` で検証します。リリース公開の仕組みは設けません。
 
 ## ラベル
 
@@ -16,7 +16,7 @@ Issue Formsは不具合に `bug`、機能・改善提案に `enhancement` を付
 
 ## ラベル設定の適用
 
-この導入では自動適用workflowや新しい認証情報を作らず、既存の管理権限を持つGitHub CLIの認証を使って手動で適用します。設定ファイルはgh-settings v0.29.0の `version: daiksud/gh-settings@v0` 形式です。管理対象は既存の10ラベルだけに限定します。PRではSHA固定の `settings-pr` ワークフローが同バージョンで `validate` を実行します。`validate` はGitHub上の実設定を読み取らず、差分確認や適用もしません。
+この導入では自動適用workflowや新しい認証情報を作らず、既存の管理権限を持つGitHub CLIの認証を使って手動で適用します。設定ファイルはgh-settings v0.29.0の `version: daiksud/gh-settings@v0` 形式です。管理対象は既存の10ラベルだけに限定します。PRでは `actions.lock` で固定された `settings-pr` ワークフローが同バージョンで `validate` を実行します。`validate` はGitHub上の実設定を読み取らず、差分確認や適用もしません。
 
 対象checkoutのoriginが `https://github.com/daiksud/daiksud-me.git` であることと、設定の差分・対象ラベルのID・既存権限を確認してから実行します。
 
