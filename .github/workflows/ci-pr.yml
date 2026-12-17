@@ -34,10 +34,10 @@ jobs:
     outputs:
       preview-url: ${{ steps.validation.outputs.preview-url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/commit-stage
+      - uses: $/.github/actions/commit-stage
         id: validation
         with:
           preview: 'true'
@@ -60,10 +60,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/acceptance-stage
+      - uses: $/.github/actions/acceptance-stage
         with:
           preview: 'true'
           preview-url: ${{ needs['commit-stage'].outputs.preview-url }}

@@ -25,7 +25,7 @@ jobs:
     steps:
       - name: Get check suite
         id: suite
-        uses: octokit/request-action@b91aabaa861c777dcdb14e2387e30eddf04619ae # v3.0.0
+        uses: octokit/request-action@v3.0.0
         with:
           route: GET /repos/{owner}/{repo}/check-suites/{check_suite_id}
           owner: ${{ github.repository_owner }}
@@ -38,7 +38,7 @@ jobs:
         if: >-
           fromJSON(steps.suite.outputs.data).head_sha == github.event.check_run.head_sha &&
           fromJSON(steps.suite.outputs.data).head_branch != ''
-        uses: octokit/request-action@b91aabaa861c777dcdb14e2387e30eddf04619ae # v3.0.0
+        uses: octokit/request-action@v3.0.0
         with:
           route: POST /repos/{owner}/{repo}/deployments
           owner: ${{ github.repository_owner }}
@@ -52,7 +52,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Checkout trusted URL helper
         if: steps.deployment.outcome == 'success'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -62,7 +62,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Install Node.js
         if: steps.deployment.outcome == 'success'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
@@ -76,7 +76,7 @@ jobs:
           printf 'environment_url=%s\n' "$preview_url" >> "$GITHUB_OUTPUT"
       - name: Record successful deployment
         if: steps.deployment.outcome == 'success'
-        uses: octokit/request-action@b91aabaa861c777dcdb14e2387e30eddf04619ae # v3.0.0
+        uses: octokit/request-action@v3.0.0
         with:
           route: POST /repos/{owner}/{repo}/deployments/{deployment_id}/statuses
           owner: ${{ github.repository_owner }}
