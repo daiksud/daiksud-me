@@ -8,6 +8,18 @@ PRタイトルとコミットはConventional Commitsに従います。例は `fi
 
 既存の必須CI、Previewデプロイ、レビューと未解決スレッドを確認し、保護ルールを満たしてsquash mergeします。タイトルと本文は最終的なsquash commitの記録になるため、目的・動作・検証結果を単独で理解できる形に整えてください。ワークフローと同一リポジトリAction（`$/...`）の依存関係は `.github/workflows/actions.lock` で固定しており、複合Action内のSHA固定を保ってCodeQLの未固定タグ警告を避けるため、変更時は `gh actions-lock --no-narrow` で更新して `gh actions-lock --verify` で検証します。リリース公開の仕組みは設けません。
 
+## GitHub Actionsの起動権限
+
+GitHubの「Settings → Actions → Policies」で、全ワークフローに依存ロックとイベント制限を適用します。リポジトリ管理者に加えて、次のファイルに限り各ボットからのイベントを受け付けます。
+
+| `.github/workflows/` 内のファイル | 起動できるボット |
+| --- | --- |
+| `ci-pr.yml`、`prlint.yml` | Dependabot、Devin |
+| `labeler.yml`、`settings-pr.yml`、`record-cloudflare-deployment.yml` | Dependabot |
+| `approve-codex-review.yml` | Codex、Cloudflare、Dependabot、Devin |
+
+未指定のファイルは管理者のみが起動できます。ファイル名を変える場合は、対象の許可リストと管理者限定ポリシーの除外パターンを合わせて更新してください。起動ポリシーはジョブの `if` より先に評価されます。承認やデプロイ記録の対象は、各ジョブがイベントの送信元と内容から判定します。
+
 ## ラベル
 
 [settings.yml](.github/settings.yml)で標準10ラベル（accessibility、bug、documentation、duplicate、enhancement、good first issue、help wanted、invalid、question、wontfix）をgh-settingsで管理します。既存ラベルはこのリポジトリの実IDで指定します。未宣言の `blog` やDependabot等のラベルと既存の割当は管理外として保持します。ラベルをコミット種別の代わりには使いません。
