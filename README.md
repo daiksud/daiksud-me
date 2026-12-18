@@ -172,15 +172,15 @@ GitHubの[承認失効条件](https://docs.github.com/en/repositories/configurin
 
 ### PRの検証
 
-[PRワークフロー](.github/workflows/ci-pr.yml)は、`draft` → `commit-stage` → `ready` → `acceptance-stage` → `pass` の5つのジョブで進みます。各実行では、最初にPRをDraftに変更する処理を試み、ソースとそれに対応するPreviewを検証した後、PRをReadyに変更してローカルとPreviewの受入テストを実行します。最後の必須ジョブ `pass` は、それまでのステージが成功したかを報告します。追加の検証やPRの状態変更は行いません。PRの作成、更新、再オープン、編集でワークフローが実行されます。
+[PRワークフロー](.github/workflows/ci-pr.yml)は、PRの作成、コミットの追加、再オープン、編集で実行されます。DraftでもReadyでも同じ検証を行い、結果にかかわらずPRの状態を変更しません。レビューを依頼するタイミングで作成者がDraftをReadyにします。CIの完了を待たずにレビューを始められます。
 
-DraftとReadyへの変更には `gh pr ready --undo` と `gh pr ready` を使い、書き込み権限はそれらのジョブだけに付与します。HEADが最新かの確認や、fork・Dependabot専用の例外処理は行いません。状態変更が拒否されると、依存するジョブは実行されず、`pass` は失敗します。commit-stageが失敗した場合、PRはDraftのままです。受入テストが失敗した場合、PRはReadyのままで `pass` が失敗します。失敗したPRを復旧のためにDraftへ戻す処理はありません。
+PRと[mainへのpush](.github/workflows/ci-push.yml)では、次の順に検証します。
 
-[mainへのpush用ワークフロー](.github/workflows/ci-push.yml)は、PRを操作せず、引き続き `commit-stage` → `acceptance-stage` → `pass` を実行します。両方のワークフローで、[commit-stage](.github/actions/commit-stage/action.yml)と[acceptance-stage](.github/actions/acceptance-stage/action.yml)の複合アクションを再利用します。PRでは、対応するPreview URLを検索できるようcommit-stageにChecksとDeploymentsの読み取り権限を付与し、そのURLをacceptance-stageに渡します。[ライフサイクルのシナリオ](docs/features/pr-validation.feature.md)を参照してください。
+1. [commit-stage](.github/actions/commit-stage/action.yml) でソースを検証し、ビルドします。PRではChecksとDeploymentsを読み取り、対象のコミットとブランチに対応するCloudflare Previewを照合してスモークテストを実行します。
+2. [acceptance-stage](.github/actions/acceptance-stage/action.yml) でローカルの受入テストを実行します。PRでは、前のジョブから受け取ったPreview URLでも読者の操作を検証します。
+3. 必須チェック `pass` は両ステージが成功した場合にだけ成功します。
 
-Readyになると、現在のソースの検証が成功した状態で、ユーザーまたはコーディングエージェントがAIレビューを明示的に依頼できます。Readyへの変更に伴い、GitHubがCODEOWNERSへ自動的にレビューを依頼する場合があります。ワークフロー自体はAIレビューを依頼しません。Readyはマージの許可を意味しません。必須の `pass`、Previewデプロイ、CodeQL、最新状態のチェック、承認、スレッドの解決は、それぞれ独立した条件として引き続き適用されます。
-
-検証失敗後に状態遷移を最初からやり直す場合は、**Re-run all jobs** を使うか、新しいコミットをpushしてください。失敗したジョブだけの再実行では、ライフサイクル全体はやり直されません。PR単位のconcurrency設定で古い実行をキャンセルしますが、キャンセルとDraft/Readyの変更はアトミックではなく、最終状態を保証できません。独自の実行履歴管理、リトライ、状態検証の仕組みは設けません。候補コードを検証するジョブは読み取り専用とし、認証情報を保持せずにチェックアウトして共通の検証用複合アクションを呼び出します。状態を変更するジョブは、候補コードをチェックアウトせず、`gh` コマンドだけを実行します。
+同じPRで新しい検証が始まると、古い実行はキャンセルされます。マージには、必須チェック、Previewデプロイ、CodeQL、最新のmainとの同期、承認、スレッドの解決が必要です。[PR検証のシナリオ](docs/features/pr-validation.feature.md)も参照してください。
 
 ### Cloudflareデプロイの記録
 
