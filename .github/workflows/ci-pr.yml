@@ -13,18 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  draft:
-    runs-on: ubuntu-slim
-    timeout-minutes: 3
-    permissions: {contents: write, pull-requests: write}
-    env: &pr-env
-      GH_TOKEN: ${{ github.token }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-    steps:
-      - run: gh pr ready "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --undo
-
   commit-stage:
-    needs: draft
     runs-on: ubuntu-slim
     timeout-minutes: 15
     permissions:
@@ -44,17 +33,8 @@ jobs:
           source-sha: ${{ github.event.pull_request.head.sha }}
           source-branch: ${{ github.event.pull_request.head.ref }}
 
-  ready:
-    needs: commit-stage
-    runs-on: ubuntu-slim
-    timeout-minutes: 3
-    permissions: {contents: write, pull-requests: write}
-    env: *pr-env
-    steps:
-      - run: gh pr ready "$PR_NUMBER" --repo "$GITHUB_REPOSITORY"
-
   acceptance-stage:
-    needs: [commit-stage, ready]
+    needs: commit-stage
     runs-on: ubuntu-slim
     timeout-minutes: 15
     permissions:

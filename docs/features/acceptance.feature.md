@@ -21,6 +21,6 @@ description: 診断情報を保存しながら、ローカルと必要に応じ�
 - When: acceptance-stageがその結果を受け取る
 - Then: 自動再試行をせず、最初の失敗でステージを停止する
 - And: 診断情報を保存し、ローカルサーバーを終了する
-- And: PRワークフローの最終チェックでPRをDraftに戻し、失敗のままにする
+- And: PRの状態は変わらず、必須チェック `pass` は失敗する
 
 アプリケーションの検証には、[受入テストコマンド](../../scripts/ci/acceptance.mjs)、[フィクスチャによるコンテンツの結合テスト](../../tests/content.build.test.mjs)、[読者の操作](../../tests/acceptance/reader.browser.mjs)、[受入テストの複合アクション](../../.github/actions/acceptance-stage/action.yml)を使用します。意図的に壊したページや呼び出し自体を検査する自己テストで、ランナーやブラウザーのアサーションをテストすることはしません。
