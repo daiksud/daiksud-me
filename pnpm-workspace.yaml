@@ -4,6 +4,14 @@ allowBuilds:
   'workerd@1.20261104.1': true
   fsevents: false
 
+overrides:
+  # SVGO 4.1.0 requires css-what 7 directly and through css-select 6.
+  # Both paths need the parser fixes in 8.1.0. Node 26 supports the ESM release.
+  'css-select@6.0.0>css-what': 8.1.0
+  'svgo@4.1.0>css-what': 8.1.0
+  # Miniflare pins ws 8.21.0, below the 8.23.0 security fix.
+  'miniflare@5.20261104.0-beta>ws': 8.23.3
+
 packageExtensions:
   # astro2tsx pins emnapi core 1.11.3; its broad runtime peer can resolve incompatible 2.x betas.
   # Remove when upstream declares a runtime dependency compatible with its pinned core.
