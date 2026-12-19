@@ -4,12 +4,8 @@ import Pane from '../../components/Pane.astro';
 import PostList from '../../components/PostList.astro';
 import TerminalPrompt from '../../components/TerminalPrompt.astro';
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { sortPostsByPublishedAt } from '../../lib/posts';
-import { deriveUsedTags, orderTagsByPostCount } from '../../lib/tags';
 
-const content = await getBlogContent();
-const posts = sortPostsByPublishedAt(content.posts);
-const siteTags = orderTagsByPostCount(deriveUsedTags(posts, content.tagDefinitions), posts);
+const { posts, siteTags } = await getBlogContent();
 const description = 'つくったもの、学んだこと、考えたことを綴った記事の一覧です。';
 ---
 
@@ -34,7 +30,7 @@ const description = 'つくったもの、学んだこと、考えたことを�
           </p>
         </div>
       </header>
-      <PostList posts={posts} tagDefinitions={content.tagDefinitions} />
+      <PostList posts={posts} />
     </Pane>
   </div>
 </SiteLayout>

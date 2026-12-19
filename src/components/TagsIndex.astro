@@ -1,27 +1,13 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import type { BlogContent } from '../lib/content';
 import { formatDate, formatIsoDate } from '../lib/date';
-import { sortPostsByPublishedAt } from '../lib/posts';
-import { deriveUsedTags, orderTagsByPostCount, type TagDefinition } from '../lib/tags';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Pane from './Pane.astro';
 import TerminalPrompt from './TerminalPrompt.astro';
 
-interface Props {
-  posts: CollectionEntry<'posts'>[];
-  tagDefinitions: TagDefinition[];
-}
+type Props = Pick<BlogContent, 'tagGroups' | 'siteTags'>;
 
-const { posts, tagDefinitions } = Astro.props;
-const sortedPosts = sortPostsByPublishedAt(posts);
-const usedTags = deriveUsedTags(sortedPosts, tagDefinitions);
-const siteTags = orderTagsByPostCount(usedTags, sortedPosts);
-
-const tagGroups = siteTags.map((tag) => ({
-  ...tag,
-  posts: sortedPosts.filter((post) => post.data.tags.includes(tag.slug)),
-}));
-
+const { tagGroups, siteTags } = Astro.props;
 const description = 'タグごとに新しい記事から探せます。';
 ---
 
@@ -48,31 +34,27 @@ const description = 'タグごとに新しい記事から探せます。';
       </header>
 
       <ul class="tags-index-list">
-        {tagGroups.map((tag) => (
+        {tagGroups.map(({ tag, posts }) => (
           <li id={`tag-${tag.slug}`} class="tag-group" data-tone={tag.tone}>
             <header class="tag-group-heading">
               <h2 class="tag-group-title" lang="en">
                 <a href={`#tag-${tag.slug}`}>#{tag.slug}</a>
               </h2>
               <span class="tag-group-count">
-                {tag.posts.length}件の記事
+                {posts.length}件の記事
               </span>
             </header>
 
-            {tag.posts.length === 0 ? (
-              <p class="tag-group-empty">記事はまだありません。</p>
-            ) : (
-              <ol class="tag-post-list">
-                {tag.posts.slice(0, 3).map((post) => (
-                  <li>
-                    <time datetime={formatIsoDate(post.data.publishedAt)}>
-                      {formatDate(post.data.publishedAt)}
-                    </time>
-                    <a href={`/${post.id}`}>{post.data.title}</a>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <ol class="tag-post-list">
+              {posts.slice(0, 3).map((post) => (
+                <li>
+                  <time datetime={formatIsoDate(post.data.publishedAt)}>
+                    {formatDate(post.data.publishedAt)}
+                  </time>
+                  <a href={`/${post.id}`}>{post.data.title}</a>
+                </li>
+              ))}
+            </ol>
           </li>
         ))}
       </ul>
@@ -143,12 +125,6 @@ const description = 'タグごとに新しい記事から探せます。';
   .tag-group-count {
     color: var(--muted);
     font-size: 0.72rem;
-  }
-
-  .tag-group-empty {
-    margin-top: 0.9rem;
-    color: var(--muted);
-    font-size: 0.78rem;
   }
 
   .tag-post-list {

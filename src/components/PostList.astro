@@ -1,17 +1,15 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import type { BlogContent } from '../lib/content';
 import { formatDate, formatIsoDate } from '../lib/date';
-import type { TagDefinition } from '../lib/tags';
 import Icon from './Icon.astro';
 import PostTags from './PostTags.astro';
 
 interface Props {
-  posts: CollectionEntry<'posts'>[];
-  tagDefinitions: TagDefinition[];
+  posts: BlogContent['posts'];
   headingLevel?: 'h2' | 'h3';
 }
 
-const { posts, tagDefinitions, headingLevel = 'h2' } = Astro.props;
+const { posts, headingLevel = 'h2' } = Astro.props;
 const Heading = headingLevel;
 ---
 
@@ -24,7 +22,7 @@ const Heading = headingLevel;
   </div>
 ) : (
   <ul class="post-list">
-    {posts.map((post) => {
+    {posts.map(({ post, tags }) => {
       const titleId = `post-${post.id}-title`;
       return (
         <li class="post-list-item">
@@ -39,12 +37,7 @@ const Heading = headingLevel;
               </a>
             </Heading>
             <p class="post-summary-description">{post.data.description}</p>
-            <PostTags
-              tags={post.data.tags}
-              tagDefinitions={tagDefinitions}
-              sourceId={post.id}
-              class="post-summary-tags"
-            />
+            <PostTags tags={tags} class="post-summary-tags" />
           </article>
         </li>
       );

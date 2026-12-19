@@ -2,31 +2,29 @@
 import { render, type CollectionEntry } from 'astro:content';
 import { getBlogContent } from '../lib/content';
 import PostLayout from '../layouts/PostLayout.astro';
-import { deriveUsedTags, orderTagsByPostCount, type TagDefinition } from '../lib/tags';
+import type { TagDefinition } from '../lib/tags';
 
 export async function getStaticPaths() {
-  const { posts, tagDefinitions } = await getBlogContent();
-  const conflictingPost = posts.find((post) => ['posts', 'tags', '404'].includes(post.id));
-  if (conflictingPost) {
-    throw new Error(`Post slug "${conflictingPost.id}" conflicts with an existing page`);
-  }
-  const siteTags = orderTagsByPostCount(deriveUsedTags(posts, tagDefinitions), posts);
+  const { posts, siteTags } = await getBlogContent();
 
-  return posts.map((post) => ({
-    params: { slug: post.id },
-    props: { post, siteTags },
-  }));
+  return posts.map(({ post, tags }) => {
+    if (['posts', 'tags', '404'].includes(post.id)) {
+      throw new Error(`Post slug "${post.id}" conflicts with an existing page`);
+    }
+    return { params: { slug: post.id }, props: { post, tags, siteTags } };
+  });
 }
 
 interface Props {
   post: CollectionEntry<'posts'>;
+  tags: TagDefinition[];
   siteTags: TagDefinition[];
 }
 
-const { post, siteTags } = Astro.props;
+const { post, tags, siteTags } = Astro.props;
 const { Content, headings } = await render(post);
 ---
 
-<PostLayout post={post} headings={headings} siteTags={siteTags}>
+<PostLayout post={post} tags={tags} headings={headings} siteTags={siteTags}>
   <Content />
 </PostLayout>

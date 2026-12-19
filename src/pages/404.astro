@@ -2,10 +2,8 @@
 import Pane from '../components/Pane.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { getBlogContent } from '../lib/content';
-import { deriveUsedTags, orderTagsByPostCount } from '../lib/tags';
 
-const { posts, tagDefinitions } = await getBlogContent();
-const siteTags = orderTagsByPostCount(deriveUsedTags(posts, tagDefinitions), posts);
+const { siteTags } = await getBlogContent();
 ---
 
 <SiteLayout
