@@ -1,26 +1,33 @@
 ---
+import type { CollectionEntry } from 'astro:content';
 import BrandLogo from '../components/BrandLogo.astro';
 import Icon from '../components/Icon.astro';
 import Pane from '../components/Pane.astro';
 import TerminalPrompt from '../components/TerminalPrompt.astro';
+import { getOpenGraphImage } from '../lib/open-graph';
 import { getPageTitle } from '../lib/page-title';
 import type { TagDefinition } from '../lib/tags';
 import { navigation, profile, site } from '../config/site';
 import '../styles/global.css';
 interface Props {
   title?: string;
-  type?: 'website' | 'article';
+  post?: CollectionEntry<'posts'>;
   description?: string;
   siteTags?: TagDefinition[];
-  activeSection?: 'posts';
 }
-const { title, description = site.description, type = 'website', siteTags = [], activeSection } = Astro.props;
+const {
+  post,
+  title = post?.data.title,
+  description = post?.data.description ?? site.description,
+  siteTags = [],
+} = Astro.props;
+const image = getOpenGraphImage(post);
 const pageTitle = getPageTitle(title);
 const year = new Date().getFullYear();
 const pathname = Astro.url.pathname;
 const isCurrentNavigationItem = (href: string) => href === pathname;
 const isActiveNavigationItem = (href: string) =>
-  (activeSection === 'posts' && href === '/posts') || (
+  (post && href === '/posts') || (
     href === '/posts' || href === '/tags'
       ? pathname === href || pathname.startsWith(`${href}/`)
       : isCurrentNavigationItem(href)
@@ -35,12 +42,23 @@ const isActiveNavigationItem = (href: string) =>
     <meta name="description" content={description} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content={type} />
+    <meta property="og:type" content={post ? 'article' : 'website'} />
     <meta property="og:url" content={new URL(pathname, Astro.site)} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:locale" content="ja_JP" />
-    <meta property="og:image" content={new URL('/og-image.png', Astro.site)} />
-    <meta property="og:image:alt" content="暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。" />
+    <meta property="og:image" content={new URL(image.src, Astro.site)} />
+    <meta property="og:image:type" content={image.type} />
+    <meta property="og:image:width" content={String(image.width)} />
+    <meta property="og:image:height" content={String(image.height)} />
+    <meta property="og:image:alt" content={image.alt} />
+    {post && (
+      <>
+        <meta property="article:published_time" content={post.data.publishedAt.toISOString()} />
+        {post.data.updatedAt && <meta property="article:modified_time" content={post.data.updatedAt.toISOString()} />}
+        {post.data.tags.map((tag) => <meta property="article:tag" content={tag} />)}
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
     <meta name="theme-color" content="#1a1b26" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href={new URL('/rss.xml', Astro.site)} />

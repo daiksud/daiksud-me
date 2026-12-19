@@ -1,25 +1,65 @@
 import assert from 'node:assert/strict';
+import { parseFeed } from './rss.browser.mjs';
 
 export async function checkSharedPreview(page, base) {
-  const response = await page.request.get(new URL('/profile?shared=1#preview', base).href);
-  assert.equal(response.status(), 200, 'OG-01 shared article response');
-  const metadata = await page.evaluate((html) => {
-    const head = new DOMParser().parseFromString(html, 'text/html').head;
-    const values = (property) => [...head.querySelectorAll(`meta[property="${property}"]`)].map((node) => node.content);
-    return { urls: values('og:url'), images: values('og:image'), alternatives: values('og:image:alt') };
-  }, await response.text());
-  assert.deepEqual(metadata.urls, ['https://daiksud.me/profile'], 'OG-01 production URL excludes query, fragment and serving origin');
-  assert.deepEqual(metadata.images, ['https://daiksud.me/og-image.png'], 'OG-02 shared production image URL');
-  assert.deepEqual(metadata.alternatives, ['暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。'], 'OG-02 descriptive image alternative');
-  const image = await page.request.get(new URL('/og-image.png', base).href);
-  assert.equal(image.status(), 200, 'OG-02 shared image is served');
+  await checkPreview(page, base, '/');
+  const response = await page.request.get(new URL('/rss.xml', base).href);
+  const feed = await parseFeed(page, await response.text());
+  assert.ok(feed.items.length > 0, 'OG-01 articles to check');
+  for (const item of feed.items) {
+    await checkPreview(page, base, new URL(item.link).pathname, item);
+  }
+}
+
+async function checkPreview(page, base, path, post) {
+  const response = await page.request.get(new URL(`${path}?shared=1#preview`, base).href);
+  assert.equal(response.status(), 200, `OG-01 shared page ${path}`);
   if (new URL(base).protocol === 'https:') {
-    assert.match(image.headers()['content-type'], /^image\/png(?:;|$)/i, 'OG-02 hosted PNG media type');
     assert.match(response.headers()['x-robots-tag'], /\bnoindex\b/i, 'OG-01 hosting preserves noindex');
   }
-  const dimensions = await page.evaluate(async (bytes) => {
-    const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-    return [image.width, image.height];
-  }, [...await image.body()]);
-  assert.deepEqual(dimensions, [1536, 864], 'OG-02 hosted image decodes at its intended size');
+  const meta = await page.evaluate((html) => {
+    const head = new DOMParser().parseFromString(html, 'text/html').head;
+    function value(property) {
+      const nodes = head.querySelectorAll(`meta[property="og:${property}"]`);
+      if (nodes.length !== 1 || !nodes[0].content.trim()) throw new Error(`Expected one nonempty og:${property}`);
+      return nodes[0].content;
+    }
+    return {
+      url: value('url'), title: value('title'), description: value('description'), type: value('type'),
+      image: value('image'), alt: value('image:alt'), mime: value('image:type'),
+      width: value('image:width'), height: value('image:height'),
+    };
+  }, await response.text());
+  assert.equal(meta.url, `https://daiksud.me${path}`, 'OG-01 URL excludes query, fragment and serving origin');
+  assert.equal(meta.type, post ? 'article' : 'website', `OG-01 page type ${path}`);
+  const imagePath = new URL(meta.image).pathname;
+  assert.equal(meta.image, `https://daiksud.me${imagePath}`, 'OG-02 production image URL');
+  const dimensions = [meta.width, meta.height];
+  if (post) {
+    assert.equal(meta.title, `${post.title} | daiksud.me`, `OG-01 article title ${path}`);
+    assert.equal(meta.description, post.description, `OG-01 article summary ${path}`);
+    assert.notEqual(imagePath, '/og-image.png', `OG-02 article image ${path}`);
+    if (imagePath.startsWith('/og/')) {
+      assert.equal(imagePath, `/og${path}.png`, 'OG-02 generated image matches the article');
+      assert.equal(meta.alt, post.title, 'OG-02 generated image alternative');
+      assert.deepEqual(dimensions, ['1200', '630'], 'OG-02 generated image dimensions');
+    }
+  } else {
+    assert.equal(imagePath, '/og-image.png', 'OG-02 shared home image');
+    assert.equal(meta.alt, '暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。');
+    assert.deepEqual(dimensions, ['1536', '864'], 'OG-02 home image dimensions');
+  }
+  const hosted = new URL(base);
+  hosted.pathname = imagePath;
+  const image = await page.request.get(hosted.href);
+  assert.equal(image.status(), 200, `OG-02 served image ${imagePath}`);
+  assert.match(meta.mime, /^image\/(png|jpeg|webp|gif)$/, 'OG-02 supported image type');
+  assert.equal(image.headers()['content-type'].split(';')[0], meta.mime, `OG-02 hosted media type ${imagePath}`);
+  const decoded = await page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return [String(image.naturalWidth), String(image.naturalHeight)];
+  }, `data:${meta.mime};base64,${(await image.body()).toString('base64')}`);
+  assert.deepEqual(decoded, dimensions, `OG-02 decoded dimensions ${imagePath}`);
 }

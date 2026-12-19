@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from 'astro';
+import type { CollectionEntry } from 'astro:content';
 import Pane from '../components/Pane.astro';
 import PostTags from '../components/PostTags.astro';
 import TableOfContents from '../components/TableOfContents.astro';
@@ -10,32 +11,18 @@ import SiteLayout from './SiteLayout.astro';
 
 interface Props {
   headings: MarkdownHeading[];
-  title: string;
-  description: string;
-  slug: string;
-  publishedAt: Date;
-  updatedAt?: Date;
-  tags?: string[];
-  siteTags?: TagDefinition[];
+  post: CollectionEntry<'posts'>;
+  siteTags: TagDefinition[];
 }
 
-const {
-  headings,
-  title,
-  description,
-  slug,
-  publishedAt,
-  updatedAt,
-  tags = [],
-  siteTags = [],
-} = Astro.props;
-
+const { post, headings, siteTags } = Astro.props;
+const { id: slug, data: { title, description, publishedAt, updatedAt, tags } } = post;
 const tocHeadings = headings.filter(({ depth }) => depth === 2 || depth === 3);
 const sourcePath = `${slug}.md`;
 const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
 ---
 
-<SiteLayout type="article" title={title} description={description} siteTags={siteTags} activeSection="posts">
+<SiteLayout post={post} siteTags={siteTags}>
   <div class:list={['post-page', { 'has-toc': tocHeadings.length >= 2 }]}>
     <Pane as="article" class="post-pane" ariaLabelledBy="post-title">
       <header class="post-header">

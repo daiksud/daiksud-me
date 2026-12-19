@@ -2,14 +2,20 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 
+const mediaTypes = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.xml': 'application/rss+xml',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif',
+};
+
 export async function serveBuild(directory = 'dist') {
   const root = resolve(directory);
   const server = createServer(async (request, response) => {
     try {
-      const pathname = new URL(request.url, 'http://localhost').pathname;
+      const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
       const file = resolve(root, `.${pathname}`, extname(pathname) ? '' : 'index.html');
       if (!file.startsWith(`${root}${sep}`)) throw new Error('Outside dist');
-      const type = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.xml': 'application/rss+xml' }[extname(file)] ?? 'application/octet-stream';
+      const type = mediaTypes[extname(file).toLowerCase()] ?? 'application/octet-stream';
       response.setHeader('Content-Type', type);
       const body = await readFile(file);
       response.end(body);

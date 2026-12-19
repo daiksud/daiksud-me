@@ -19,8 +19,10 @@
     "@astrojs/markdown-satteri": "0.4.7",
     "@astrojs/mdx": "8.1.5",
     "@astrojs/rss": "4.0.19",
+    "@expo-google-fonts/zen-kaku-gothic-new": "0.4.2",
     "astro": "7.4.7",
-    "satteri": "0.11.7"
+    "satteri": "0.11.7",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
