@@ -49,7 +49,7 @@ it('RSS-03 preserves Japanese and XML-sensitive title and summary text', async (
   }
 }, 60_000);
 
-it('RSS-02 preserves identity and publication date after a summary edit', async () => {
+it('RSS-02 and OG-02 preserve feed identity on summary edits and redraw cards on title edits', async () => {
   const projectDir = await prepareProject();
   const browser = await chromium.launch();
   try {
@@ -58,11 +58,19 @@ it('RSS-02 preserves identity and publication date after a summary edit', async 
       execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
       return parseFeed(page, await readFile(join(projectDir, 'dist/rss.xml'), 'utf8'));
     };
+    // Exercise both edits in the same two builds, on separate articles.
+    const secondPost = join(projectDir, 'src/content/posts/second-post.md');
+    const source = await readFile(secondPost, 'utf8');
+    const cardPath = join(projectDir, 'dist/og/second-post.png');
+    await writeFile(secondPost, source.replace('title: second-post', 'title: 春の記録'));
     const before = (await buildFeed()).items[0];
+    const originalCard = await readFile(cardPath);
     const postPath = join(projectDir, 'src/content/posts/fixture-post.md');
     await writeFile(postPath, (await readFile(postPath, 'utf8'))
       .replace('description: 生成HTMLを検証するための記事。', 'description: An edited fixture summary.\nupdatedAt: 2026-01-06'));
+    await writeFile(secondPost, source.replace('title: second-post', 'title: 夏の記録'));
     const after = (await buildFeed()).items[0];
+    expect((await readFile(cardPath)).equals(originalCard)).toBe(false);
     expect(after.description).toBe('An edited fixture summary.');
     expect(after.guid).toBe(before.guid);
     expect(after.date).toBe(before.date);
@@ -251,20 +259,6 @@ it('OG-02 uses the brand image, generated article cards and an explicit image wi
   } finally {
     await browser.close();
   }
-}, 30_000);
-
-it('OG-02 redraws the same article when only the Japanese title changes', async () => {
-  const projectDir = await prepareProject();
-  const postPath = join(projectDir, 'src/content/posts/second-post.md');
-  const source = await readFile(postPath, 'utf8');
-  const build = async (title) => {
-    await writeFile(postPath, source.replace('title: second-post', `title: ${title}`));
-    execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
-    return readFile(join(projectDir, 'dist/og/second-post.png'));
-  };
-  const before = await build('春の記録');
-  const after = await build('夏の記録');
-  expect(after.equals(before)).toBe(false);
 }, 30_000);
 
 it('TOC-01 shows an ordered sticky outline beside the article', async () => {
