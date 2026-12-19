@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
+import sharp from 'sharp';
+import { checkSharedPreview } from './acceptance/open-graph.browser.mjs';
 import { parseFeed } from './acceptance/rss.browser.mjs';
 import { serveBuild } from './acceptance/server.mjs';
 
@@ -47,7 +49,7 @@ it('RSS-03 preserves Japanese and XML-sensitive title and summary text', async (
   }
 }, 60_000);
 
-it('RSS-02 preserves identity and publication date after a summary edit', async () => {
+it('RSS-02 and OG-02 preserve feed identity on summary edits and redraw cards on title edits', async () => {
   const projectDir = await prepareProject();
   const browser = await chromium.launch();
   try {
@@ -56,11 +58,19 @@ it('RSS-02 preserves identity and publication date after a summary edit', async 
       execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
       return parseFeed(page, await readFile(join(projectDir, 'dist/rss.xml'), 'utf8'));
     };
+    // Exercise both edits in the same two builds, on separate articles.
+    const secondPost = join(projectDir, 'src/content/posts/second-post.md');
+    const source = await readFile(secondPost, 'utf8');
+    const cardPath = join(projectDir, 'dist/og/second-post.png');
+    await writeFile(secondPost, source.replace('title: second-post', 'title: 春の記録'));
     const before = (await buildFeed()).items[0];
+    const originalCard = await readFile(cardPath);
     const postPath = join(projectDir, 'src/content/posts/fixture-post.md');
     await writeFile(postPath, (await readFile(postPath, 'utf8'))
       .replace('description: 生成HTMLを検証するための記事。', 'description: An edited fixture summary.\nupdatedAt: 2026-01-06'));
+    await writeFile(secondPost, source.replace('title: second-post', 'title: 夏の記録'));
     const after = (await buildFeed()).items[0];
+    expect((await readFile(cardPath)).equals(originalCard)).toBe(false);
     expect(after.description).toBe('An edited fixture summary.');
     expect(after.guid).toBe(before.guid);
     expect(after.date).toBe(before.date);
@@ -161,6 +171,9 @@ it('OG-01 describes each static page with production Open Graph metadata', async
           language: document.documentElement.lang,
           title: document.title,
           description: document.querySelector('meta[name="description"]').content,
+          card: document.head.querySelector('meta[name="twitter:card"]')?.content,
+          article: [...document.head.querySelectorAll('meta[property^="article:"]')]
+            .map((meta) => [meta.getAttribute('property'), meta.content]),
           metadata: [...document.head.querySelectorAll('meta[property^="og:"]')]
             .map((meta) => [meta.getAttribute('property'), meta.content]),
         };
@@ -175,35 +188,74 @@ it('OG-01 describes each static page with production Open Graph metadata', async
       expect(parsed.language).toBe('ja');
       expect(parsed.title).toBe(expectedTitle);
       expect(parsed.description).toBe(expectedDescription);
+      expect(parsed.card).toBe(type === 'article' ? 'summary_large_image' : undefined);
+      if (path === '/profile') {
+        expect(parsed.article).toEqual([
+          ['article:published_time', '2026-01-01T00:00:00.000Z'],
+          ['article:modified_time', '2026-01-05T00:00:00.000Z'],
+          ['article:tag', 'development'], ['article:tag', 'fixture-tag'],
+        ]);
+      } else if (type === 'website') {
+        expect(parsed.article).toEqual([]);
+      }
     }
   } finally {
     await browser.close();
   }
 }, 30_000);
 
-it('OG-02 shares one decodable branded image across pages', async () => {
+it('OG-02 uses the brand image, generated article cards and an explicit image with its own dimensions', async () => {
   const projectDir = await prepareProject();
+  const posts = join(projectDir, 'src/content/posts');
+  const custom = await sharp({ create: { width: 960, height: 540, channels: 3, background: '#114477' } }).jpeg().toBuffer();
+  await writeFile(join(posts, 'cover.jpg'), custom);
+  const rotated = await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#117744' } })
+    .withMetadata({ orientation: 6 }).png().toBuffer();
+  await writeFile(join(posts, 'rotated.png'), rotated);
+  for (const [slug, image] of [['fixture-post', './cover.jpg\nogImageAlt: 青い空 & 海'], ['third-post', './rotated.png']]) {
+    const postPath = join(posts, slug + '.md');
+    const source = await readFile(postPath, 'utf8');
+    await writeFile(postPath, source.replace('tags:', `ogImage: ${image}\ntags:`));
+  }
   execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    for (const path of ['/', '/posts', '/tags', '/profile', '/fixture-post']) {
+    const checkImage = async (path, alt, type, width, height) => {
       const html = await readFile(join(projectDir, 'dist', path, 'index.html'), 'utf8');
       const images = await page.evaluate((html) => [...new DOMParser()
         .parseFromString(html, 'text/html').head.querySelectorAll('meta[property^="og:image"]')]
         .map((meta) => [meta.getAttribute('property'), meta.content]), html);
-      expect(images).toEqual([
-        ['og:image', 'https://daiksud.me/og-image.png'],
-        ['og:image:alt', '暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。'],
-      ]);
+      const url = new URL(Object.fromEntries(images)['og:image']);
+      expect(url.origin).toBe('https://daiksud.me');
+      expect(images.sort()).toEqual([
+        ['og:image', url.href], ['og:image:alt', alt], ['og:image:type', type],
+        ['og:image:width', String(width)], ['og:image:height', String(height)],
+      ].sort());
+      return url.pathname;
+    };
+    const brandAlt = '暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。';
+    for (const path of ['/', '/posts', '/tags']) {
+      expect(await checkImage(path, brandAlt, 'image/png', 1536, 864)).toBe('/og-image.png');
     }
-    const image = await readFile(join(projectDir, 'dist/og-image.png'));
-    expect(image.equals(await readFile('public/og-image.png'))).toBe(true);
-    const dimensions = await page.evaluate(async (bytes) => {
-      const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-      return [image.width, image.height];
-    }, [...image]);
-    expect(dimensions).toEqual([1536, 864]);
+    expect((await readFile(join(projectDir, 'dist/og-image.png'))).equals(await readFile('public/og-image.png'))).toBe(true);
+    for (const [slug, title] of [['profile', 'フィクスチャーのプロフィール'], ['second-post', 'second-post']]) {
+      const path = await checkImage('/' + slug, title, 'image/png', 1200, 630);
+      expect(path).toBe(`/og/${slug}.png`);
+      const image = await readFile(join(projectDir, 'dist', path));
+      expect(await sharp(image).metadata()).toMatchObject({ format: 'png', width: 1200, height: 630 });
+    }
+    const path = await checkImage('/fixture-post', '青い空 & 海', 'image/jpeg', 960, 540);
+    expect((await readFile(join(projectDir, 'dist', path))).equals(custom)).toBe(true);
+    const rotatedPath = await checkImage('/third-post', 'third-post', 'image/png', 630, 1200);
+    expect((await readFile(join(projectDir, 'dist', rotatedPath))).equals(rotated)).toBe(true);
+    const server = await serveBuild(join(projectDir, 'dist'));
+    try {
+      await checkSharedPreview(page, server.url);
+    } finally {
+      await server.close();
+    }
   } finally {
     await browser.close();
   }

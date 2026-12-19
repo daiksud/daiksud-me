@@ -41,7 +41,7 @@ Astroで構築した静的サイトです。ビルドの出力先は `dist/` で
 
 ### 記事ページ
 
-記事は `src/content/posts/<slug>.md` に配置します。AstroのContent Collectionが `/<slug>` に静的ページを生成します。`/posts` にはすべての記事を `publishedAt` の降順で表示します。
+記事は `src/content/posts/<slug>.md` または `src/content/posts/<slug>.mdx` に配置します。AstroのContent Collectionが `/<slug>` に静的ページを生成します。`/posts` にはすべての記事を `publishedAt` の降順で表示します。
 
 個別の記事はすべて共通の記事レイアウトを使います。記事ペインの見出しは表示せず、冒頭にターミナルのコマンド行 `cat <slug>.md` を表示します。プロフィールも `profile.md` から `/profile` に生成し、`cat profile.md` を表示します。プロフィールの日付、タグ、一覧への掲載には、ほかの記事と同じルールを適用します。プロフィールメニューのリンク先は `/profile` です。ホーム画面の短い自己紹介は自己紹介ペインに表示し、詳しいプロフィールへのリンクを添えます。
 
@@ -66,6 +66,19 @@ tags:
 ```
 
 `slug` はfrontmatterに重複して記述せず、Markdownのファイル名をそのまま使います。記事タイトルはレイアウトが `h1` として表示するため、Markdown本文に `#` 見出しは使いません。本文の見出しは `##` から始めます。
+
+### 記事の共有画像
+
+画像を指定しなくても、ビルド時にタイトル入りのPNG（1200×630px）を記事ごとに生成します。`pnpm run build` の後、`dist/og/<slug>.png` で見た目を確認できます。
+
+専用の画像を使う場合は、画像をリポジトリに追加し、記事のfrontmatterに記事ファイルからの相対パスを記載します。例えば `src/content/posts/images/example.jpg` を使う場合は次のように指定します。
+
+```yaml
+ogImage: ./images/example.jpg
+ogImageAlt: コードとドキュメントを同じリポジトリで管理する構成図
+```
+
+PNG、JPEG、WebP、GIFに対応しています。`ogImageAlt` を省略すると記事タイトルが代替テキストになります。画像のURL、形式、寸法は[Open Graphのメタデータ](docs/features/open-graph.feature.md)に自動で反映されます。
 
 ### RSS購読
 

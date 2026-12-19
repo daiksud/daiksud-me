@@ -182,12 +182,18 @@ importers:
       '@astrojs/rss':
         specifier: 4.0.19
         version: 4.0.19
+      '@expo-google-fonts/zen-kaku-gothic-new':
+        specifier: 0.4.2
+        version: 0.4.2
       astro:
         specifier: 7.4.7
         version: 7.4.7(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       satteri:
         specifier: 0.11.7
         version: 0.11.7
+      sharp:
+        specifier: 0.35.5
+        version: 0.35.5(@types/node@26.6.6)
     devDependencies:
       '@astrojs/check':
         specifier: 0.9.12
@@ -770,6 +776,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@expo-google-fonts/zen-kaku-gothic-new@0.4.2':
+    resolution: {integrity: sha512-1iK8BZTAat1kcvYwZgVRtudDSvAKu+mt8ZC1ifA8phzSEICPkF0XtP7wbI+oQjOCcUFDQ+3cQ9IKKHkqey6krQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3049,6 +3058,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@expo-google-fonts/zen-kaku-gothic-new@0.4.2': {}
 
   '@img/colour@1.1.0': {}
 

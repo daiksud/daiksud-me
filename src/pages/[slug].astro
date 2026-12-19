@@ -27,15 +27,6 @@ const { post, siteTags } = Astro.props;
 const { Content, headings } = await render(post);
 ---
 
-<PostLayout
-  headings={headings}
-  title={post.data.title}
-  description={post.data.description}
-  slug={post.id}
-  publishedAt={post.data.publishedAt}
-  updatedAt={post.data.updatedAt}
-  tags={post.data.tags}
-  siteTags={siteTags}
->
+<PostLayout post={post} headings={headings} siteTags={siteTags}>
   <Content />
 </PostLayout>

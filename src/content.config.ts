@@ -4,8 +4,10 @@ import { z } from 'astro/zod';
 
 const posts = defineCollection({
   loader: glob({ base: './src/content/posts', pattern: '*.{md,mdx}' }),
-  schema: z.object({
-    title: z.string(),
+  schema: ({ image }) => z.object({
+    title: z.string().trim().min(1),
+    ogImage: image().optional(),
+    ogImageAlt: z.string().trim().min(1).optional(),
     description: z.string(),
     publishedAt: z.coerce.date(),
     updatedAt: z.coerce.date().optional(),
