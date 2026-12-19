@@ -1,8 +1,9 @@
 import type { CollectionEntry } from 'astro:content';
+import sharp from 'sharp';
 
 export const cardSize = { width: 1200, height: 630 };
 
-export function getOpenGraphImage(post?: CollectionEntry<'posts'>) {
+export async function getOpenGraphImage(post?: CollectionEntry<'posts'>) {
   if (!post) {
     return {
       src: '/og-image.png',
@@ -22,5 +23,10 @@ export function getOpenGraphImage(post?: CollectionEntry<'posts'>) {
   if (!src || !['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(format)) {
     throw new Error(`Invalid ogImage for "${post.id}". Use a local JPEG, PNG, WebP or GIF file.`);
   }
-  return { src, type: `image/${format === 'jpg' ? 'jpeg' : format}`, width, height, alt: ogImageAlt ?? title };
+  // Astro reads PNG dimensions before EXIF rotation. Keep the original file and
+  // report the size browsers display, using the local path on imported assets.
+  const size = format === 'png' && 'fsPath' in ogImage && typeof ogImage.fsPath === 'string'
+    ? (await sharp(ogImage.fsPath).metadata()).autoOrient
+    : { width, height };
+  return { src, type: `image/${format === 'jpg' ? 'jpeg' : format}`, ...size, alt: ogImageAlt ?? title };
 }

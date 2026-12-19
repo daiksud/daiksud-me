@@ -21,7 +21,7 @@ const {
   description = post?.data.description ?? site.description,
   siteTags = [],
 } = Astro.props;
-const image = getOpenGraphImage(post);
+const image = await getOpenGraphImage(post);
 const pageTitle = getPageTitle(title);
 const year = new Date().getFullYear();
 const pathname = Astro.url.pathname;

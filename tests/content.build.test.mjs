@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
+import { checkSharedPreview } from './acceptance/open-graph.browser.mjs';
 import { parseFeed } from './acceptance/rss.browser.mjs';
 import { serveBuild } from './acceptance/server.mjs';
 
@@ -200,10 +201,13 @@ it('OG-02 uses the brand image, generated article cards and an explicit image wi
   const posts = join(projectDir, 'src/content/posts');
   const custom = await sharp({ create: { width: 960, height: 540, channels: 3, background: '#114477' } }).jpeg().toBuffer();
   await writeFile(join(posts, 'cover.jpg'), custom);
-  for (const [slug, alt] of [['fixture-post', 'ogImageAlt: 青い空 & 海\n'], ['third-post', '']]) {
+  const rotated = await sharp({ create: { width: 1200, height: 630, channels: 3, background: '#117744' } })
+    .withMetadata({ orientation: 6 }).png().toBuffer();
+  await writeFile(join(posts, 'rotated.png'), rotated);
+  for (const [slug, image] of [['fixture-post', './cover.jpg\nogImageAlt: 青い空 & 海'], ['third-post', './rotated.png']]) {
     const postPath = join(posts, slug + '.md');
     const source = await readFile(postPath, 'utf8');
-    await writeFile(postPath, source.replace('tags:', `ogImage: ./cover.jpg\n${alt}tags:`));
+    await writeFile(postPath, source.replace('tags:', `ogImage: ${image}\ntags:`));
   }
   execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
 
@@ -236,7 +240,14 @@ it('OG-02 uses the brand image, generated article cards and an explicit image wi
     }
     const path = await checkImage('/fixture-post', '青い空 & 海', 'image/jpeg', 960, 540);
     expect((await readFile(join(projectDir, 'dist', path))).equals(custom)).toBe(true);
-    expect(await checkImage('/third-post', 'third-post', 'image/jpeg', 960, 540)).toBe(path);
+    const rotatedPath = await checkImage('/third-post', 'third-post', 'image/png', 630, 1200);
+    expect((await readFile(join(projectDir, 'dist', rotatedPath))).equals(rotated)).toBe(true);
+    const server = await serveBuild(join(projectDir, 'dist'));
+    try {
+      await checkSharedPreview(page, server.url);
+    } finally {
+      await server.close();
+    }
   } finally {
     await browser.close();
   }

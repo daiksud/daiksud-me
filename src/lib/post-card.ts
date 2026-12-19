@@ -29,12 +29,13 @@ function escapeText(value: string) {
 }
 
 const words = new Intl.Segmenter('ja', { granularity: 'word' });
+const graphemes = new Intl.Segmenter('ja', { granularity: 'grapheme' });
 
 function wrapTitle(title: string) {
   const lines = title.replace(/。(?=.)/g, '。\n').replace(/\s+(?=[〜～])/g, '\n');
-  // Keep Japanese words together when Pango looks for a line break.
+  // Keep words together without separating kana from their combining marks.
   return Array.from(words.segment(lines), ({ segment, isWordLike }) =>
-    isWordLike ? [...segment].join('\u2060') : segment,
+    isWordLike ? Array.from(graphemes.segment(segment), (part) => part.segment).join('\u2060') : segment,
   ).join('');
 }
 
