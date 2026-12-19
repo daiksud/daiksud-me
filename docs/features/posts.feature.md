@@ -15,22 +15,22 @@ description: ルート直下のURLで記事とプロフィールを読み、記�
 - Given: `fixture-post.md` と `second-post.md` が存在する
 - When: サイトを生成する
 - Then: `/fixture-post` と `/second-post` で記事を読める
-- And: ホーム、記事一覧、タグ一覧、本文内の内部リンクが新しいURLを参照する
+- And: ホーム、記事一覧、タグ一覧、本文内の内部リンクがルート直下の記事URLを参照する
 - And: `/posts/<slug>` にはページもリダイレクトも生成しない
 - And: `/posts` と `/tags` の一覧ページを維持する
 - And: 個別記事ではナビゲーションの「記事一覧」を選択状態にするが、一覧ページを現在のページとして示さない
 
 #### Scenario: POST-02 記事名が既存のルートと競合する
 
-- Given: `posts.md` または `tags.md` が存在する
+- Given: MarkdownまたはMDXの記事のslugが `posts`、`tags`、`404` のいずれかである
 - When: サイトを生成する
-- Then: 対象の記事名を示してビルドが失敗し、既存の一覧ページを上書きしない
+- Then: 競合するslugを示してビルドが失敗し、記事一覧、タグ一覧、[404ページ](not-found.feature.md)を上書きしない
 
 ### Rule: プロフィールにも共通の記事表示を使う
 
 #### Scenario: POST-03 プロフィールを読む
 
-- Given: 承認済みの自己紹介記事が、本文とfrontmatterを維持したまま `profile.md` に改名されている
+- Given: [profile.md](../../src/content/posts/profile.md) に詳しいプロフィールがある
 - When: 読者が「プロフィール」メニューから移動する
 - Then: `/profile` で記事を読める
 - And: 他の記事と同じ日付・タグ・一覧掲載のルールに従う

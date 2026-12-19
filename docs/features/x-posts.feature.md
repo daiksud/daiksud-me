@@ -1,29 +1,28 @@
-# X posts in MDX articles
+---
+type: Feature
+title: MDX記事に引用したXの投稿
+description: Xのウィジェットを読み込めない場合も、読者が引用文と出典を確認できる。
+---
 
-Articles may use `.md` or `.mdx` without changing their extension-free URLs.
-MDX inherits the site's Markdown processor, including footnotes and external-link handling.
+## Feature: MDX記事でXの投稿を読む
 
-Import `XPost` from `../../components/XPost.astro` in an MDX article. Pass the original
-post URL as `url`, and include the quoted text, author, and date in its children.
-The component emits X's official blockquote and asynchronous `widgets.js` script.
-It does not request oEmbed data during builds or introduce a client framework.
-The script is only emitted on pages that render the component. X availability,
-privacy settings, or content blockers can prevent the enhanced widget from loading;
-the quotation and source link remain readable without it.
+Markdown（`.md`）からMDX（`.mdx`）へ拡張子だけを変えても、[記事のURL](posts.feature.md)は変わりません。どちらも脚注と外部リンクを同じように処理します。
 
-## MDX-01: Article discovery and readable fallback
+### Scenario: MDX-01 一覧から記事を見つけ、ウィジェットがなくても引用を読む
 
-Given an MDX article containing an X post quotation,
-when a reader browses the home page, article list, tag list, or RSS feed,
-then the article is available at the same extension-free URL.
+- Given: 最新の記事 `x-post.mdx` にタグがあり、本文にXの投稿の引用、表、脚注がある
+- When: 読者がホーム、記事一覧、タグ一覧、RSSフィードのいずれかで記事を探す
+- Then: どこからでも拡張子のない `/x-post` に移動できる
+- When: JavaScriptが無効な状態、またはウィジェットを読み込めない状態で記事を開く
+- Then: 引用文、投稿者名、投稿日を読める
+- And: 「Xで投稿を見る」リンクは元の投稿のURLを新しいタブで開く
+- And: 表と脚注を読める
+- And: モバイル幅でもデスクトップ幅でも記事が画面から横にはみ出さない
 
-When JavaScript is disabled or the widget request fails,
-then the quotation, attribution, source link, table, and footnote remain readable,
-and the article fits mobile and desktop viewports.
+### 埋め込みと検証範囲
 
-The rendered blockquote and script URL follow the external X embed contract.
-Automated tests block the third-party request rather than depend on X availability.
+[XPost](../../src/components/XPost.astro) は、引用と出典へのリンクを `blockquote.twitter-tweet` に含めます。このコンポーネントを使ったページだけが `https://platform.x.com/widgets.js` を非同期で読み込みます。ビルド時にoEmbedを呼び出さず、クライアント側のフレームワークも使いません。
 
-References:
-- https://docs.x.com/x-for-websites/embedded-posts/overview
-- https://docs.astro.build/en/guides/integrations-guide/mdx/
+Xの稼働状況、プライバシー設定、コンテンツブロッカーによってウィジェットを表示できない場合があります。[結合テスト](../../tests/content.build.test.mjs)では外部スクリプトへの通信を遮断し、JavaScriptの有効時と無効時の両方でMDX-01を検証します。
+
+投稿の引用方法は[記事の書き方](../writing.md)を参照してください。外部仕様は[Xの投稿の埋め込み](https://docs.x.com/x-for-websites/embedded-posts/overview)と[AstroのMDX連携](https://docs.astro.build/en/guides/integrations-guide/mdx/)で確認できます。
