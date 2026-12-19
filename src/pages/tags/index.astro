@@ -2,7 +2,7 @@
 import { getBlogContent } from '../../lib/content';
 import TagsIndex from '../../components/TagsIndex.astro';
 
-const { posts, tagDefinitions } = await getBlogContent();
+const { tagGroups, siteTags } = await getBlogContent();
 ---
 
-<TagsIndex posts={posts} tagDefinitions={tagDefinitions} />
+<TagsIndex tagGroups={tagGroups} siteTags={siteTags} />

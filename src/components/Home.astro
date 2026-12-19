@@ -1,24 +1,17 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import { profile, site } from '../config/site';
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { sortPostsByPublishedAt } from '../lib/posts';
-import { deriveUsedTags, orderTagsByPostCount, type TagDefinition } from '../lib/tags';
+import type { BlogContent } from '../lib/content';
 import BrandLogo from './BrandLogo.astro';
 import Icon from './Icon.astro';
 import Pane from './Pane.astro';
 import PostList from './PostList.astro';
 import TerminalPrompt from './TerminalPrompt.astro';
 
-interface Props {
-  posts: CollectionEntry<'posts'>[];
-  tagDefinitions: TagDefinition[];
-}
+type Props = Pick<BlogContent, 'posts' | 'siteTags'>;
 
-const { posts, tagDefinitions } = Astro.props;
-const sortedPosts = sortPostsByPublishedAt(posts);
-const latestPosts = sortedPosts.slice(0, 3);
-const siteTags = orderTagsByPostCount(deriveUsedTags(sortedPosts, tagDefinitions), sortedPosts);
+const { posts, siteTags } = Astro.props;
+const latestPosts = posts.slice(0, 3);
 const homeSections = [
   { label: '最新の記事', href: '#posts' },
   { label: '自己紹介', href: '#about' },
@@ -44,7 +37,7 @@ const homeSections = [
 
     <Pane id="posts" class="posts-pane" title="最新の記事" headingId="posts-heading" tabindex={-1}>
       <span slot="meta" class="pane-label">{posts.length}件の記事</span>
-      <PostList posts={latestPosts} tagDefinitions={tagDefinitions} headingLevel="h3" />
+      <PostList posts={latestPosts} headingLevel="h3" />
       <p slot="footer" class="pane-footnote"><span aria-hidden="true">// </span>小さく進めて、学び続ける。</p>
     </Pane>
 

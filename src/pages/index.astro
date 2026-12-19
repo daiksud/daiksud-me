@@ -2,7 +2,7 @@
 import { getBlogContent } from '../lib/content';
 import Home from '../components/Home.astro';
 
-const { posts, tagDefinitions } = await getBlogContent();
+const { posts, siteTags } = await getBlogContent();
 ---
 
-<Home posts={posts} tagDefinitions={tagDefinitions} />
+<Home posts={posts} siteTags={siteTags} />

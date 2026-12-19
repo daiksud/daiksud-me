@@ -1,23 +1,17 @@
 ---
-import { deriveUsedTags, type TagDefinition } from '../lib/tags';
+import type { TagDefinition } from '../lib/tags';
 
 interface Props {
-  tags: string[];
-  tagDefinitions: TagDefinition[];
-  sourceId: string;
+  tags: TagDefinition[];
   class?: string;
 }
 
-const { tags, tagDefinitions, sourceId, class: className } = Astro.props;
-const tagDefinitionBySlug = new Map(
-  deriveUsedTags([{ id: sourceId, data: { tags } }], tagDefinitions).map((tag) => [tag.slug, tag]),
-);
-const displayTags = tags.map((slug) => tagDefinitionBySlug.get(slug)!);
+const { tags, class: className } = Astro.props;
 ---
 
 {tags.length > 0 && (
   <ul class:list={['post-tags', className]} aria-label="タグ一覧">
-    {displayTags.map((tag) => (
+    {tags.map((tag) => (
       <li lang="en"><a class="post-tag" href={`/tags#tag-${tag.slug}`} data-tone={tag.tone}>#{tag.slug}</a></li>
     ))}
   </ul>

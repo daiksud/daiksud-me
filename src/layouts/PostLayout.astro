@@ -12,11 +12,12 @@ import SiteLayout from './SiteLayout.astro';
 interface Props {
   headings: MarkdownHeading[];
   post: CollectionEntry<'posts'>;
+  tags: TagDefinition[];
   siteTags: TagDefinition[];
 }
 
-const { post, headings, siteTags } = Astro.props;
-const { id: slug, data: { title, description, publishedAt, updatedAt, tags } } = post;
+const { post, tags, headings, siteTags } = Astro.props;
+const { id: slug, data: { title, description, publishedAt, updatedAt } } = post;
 const tocHeadings = headings.filter(({ depth }) => depth === 2 || depth === 3);
 const sourcePath = `${slug}.md`;
 const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
@@ -44,7 +45,7 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
             </p>
           )}
         </div>
-        <PostTags tags={tags} tagDefinitions={siteTags} sourceId={slug} />
+        <PostTags tags={tags} />
       </header>
       {tocHeadings.length >= 2 && (
         <details class="inline-toc">

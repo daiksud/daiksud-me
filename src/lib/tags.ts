@@ -10,41 +10,33 @@ interface TagSource {
   };
 }
 
-export const deriveUsedTags = (
-  posts: readonly TagSource[],
+export function indexPostTags<T extends TagSource>(
+  posts: readonly T[],
   definitions: readonly TagDefinition[],
-): TagDefinition[] => {
-  const definitionBySlug = new Map(definitions.map((tag) => [tag.slug, tag]));
-  const usedTags = new Map<string, TagDefinition>();
+) {
+  const groups = new Map<string, { tag: TagDefinition; posts: T[] }>(
+    definitions.map((tag) => [tag.slug, { tag, posts: [] }]),
+  );
 
-  for (const post of posts) {
-    for (const slug of post.data.tags) {
-      const definition = definitionBySlug.get(slug);
-      if (!definition) {
+  const taggedPosts = posts.map((post) => {
+    const postGroups = post.data.tags.map((slug) => {
+      const group = groups.get(slug);
+      if (!group) {
         throw new Error(`Post "${post.id}" references undefined tag "${slug}" in src/content/tags.yaml`);
       }
-      usedTags.set(slug, definition);
+      return group;
+    });
+
+    // Preserve frontmatter order and repetition, but count each post once per tag.
+    for (const group of new Set(postGroups)) {
+      group.posts.push(post);
     }
-  }
-
-  return [...usedTags.values()];
-};
-
-export const orderTagsByPostCount = (
-  usedTags: readonly TagDefinition[],
-  posts: readonly TagSource[],
-): TagDefinition[] => {
-  const postCountBySlug = new Map<string, number>();
-
-  for (const post of posts) {
-    for (const slug of new Set(post.data.tags)) {
-      postCountBySlug.set(slug, (postCountBySlug.get(slug) ?? 0) + 1);
-    }
-  }
-
-  return [...usedTags].sort((left, right) => {
-    const countDifference =
-      (postCountBySlug.get(right.slug) ?? 0) - (postCountBySlug.get(left.slug) ?? 0);
-    return countDifference || left.slug.localeCompare(right.slug);
+    return { post, tags: postGroups.map(({ tag }) => tag) };
   });
-};
+
+  const tagGroups = [...groups.values()]
+    .filter((group) => group.posts.length > 0)
+    .sort((a, b) => b.posts.length - a.posts.length || a.tag.slug.localeCompare(b.tag.slug));
+
+  return { taggedPosts, tagGroups };
+}

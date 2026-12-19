@@ -1,42 +1,39 @@
-import { tagDefinitions } from '../../tests/fixtures/tags';
 import { describe, expect, it } from 'vitest';
-import { deriveUsedTags, orderTagsByPostCount } from './tags';
+import { tagDefinitions } from '../../tests/fixtures/tags';
+import { indexPostTags } from './tags';
 
-describe('deriveUsedTags', () => {
-  it('extracts used tags once and applies the fixture definition tones', () => {
+describe('indexPostTags', () => {
+  it('preserves the tags on each post but lists the post only once per tag', () => {
     const posts = [
       { id: 'first-post', data: { tags: ['custom', 'development', 'custom'] } },
       { id: 'second-post', data: { tags: ['essay', 'development'] } },
     ];
 
-    const usedTags = deriveUsedTags(posts, tagDefinitions);
-    expect(usedTags).toHaveLength(3);
-    expect(usedTags).toEqual(expect.arrayContaining([
+    const { taggedPosts, tagGroups } = indexPostTags(posts, tagDefinitions);
+    expect(taggedPosts[0].tags).toEqual([
       { slug: 'custom', tone: 'muted' },
       { slug: 'development', tone: 'pink' },
-      { slug: 'essay', tone: 'purple' },
-    ]));
+      { slug: 'custom', tone: 'muted' },
+    ]);
+    expect(tagGroups).toEqual([
+      { tag: { slug: 'development', tone: 'pink' }, posts },
+      { tag: { slug: 'custom', tone: 'muted' }, posts: [posts[0]] },
+      { tag: { slug: 'essay', tone: 'purple' }, posts: [posts[1]] },
+    ]);
   });
 
   it('does not revive configured tags when there are no posts', () => {
-    expect(deriveUsedTags([], tagDefinitions)).toEqual([]);
+    expect(indexPostTags([], tagDefinitions).tagGroups).toEqual([]);
   });
-});
 
-describe('orderTagsByPostCount', () => {
   it('orders used tags by post count and uses slug order for ties', () => {
     const posts = [
-      { id: 'first-post', data: { tags: ['custom-z', 'essay', 'development'] } },
+      { id: 'first-post', data: { tags: ['custom-z', 'essay', 'development', 'essay'] } },
       { id: 'second-post', data: { tags: ['development', 'custom-a'] } },
       { id: 'third-post', data: { tags: ['development', 'custom-a'] } },
     ];
-    const usedTags = deriveUsedTags(posts, tagDefinitions);
+    const { tagGroups } = indexPostTags(posts, tagDefinitions);
 
-    expect(orderTagsByPostCount(usedTags, posts)).toEqual([
-      { slug: 'development', tone: 'pink' },
-      { slug: 'custom-a', tone: 'muted' },
-      { slug: 'custom-z', tone: 'muted' },
-      { slug: 'essay', tone: 'purple' },
-    ]);
+    expect(tagGroups.map(({ tag }) => tag.slug)).toEqual(['development', 'custom-a', 'custom-z', 'essay']);
   });
 });
