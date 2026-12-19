@@ -30,3 +30,7 @@ catalog:
       tone: cyan
     - slug: certification
       tone: yellow
+    - slug: english
+      tone: blue
+    - slug: parenting
+      tone: orange
