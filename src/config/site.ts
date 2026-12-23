@@ -2,8 +2,6 @@ export const site = {
   name: 'daiksud.me',
   description: '技術の実験や個人プロジェクト、そこから学んだこと・考えたことを綴るブログです。',
   tagline: 'つくる。学ぶ。書く。繰り返す。',
-  repositoryUrl: 'https://github.com/daiksud/daiksud-me',
-  commitsUrl: 'https://github.com/daiksud/daiksud-me/commits/main/',
 } as const;
 
 export const profile = {
@@ -20,6 +18,12 @@ export const profile = {
   avatarUrl: 'https://avatars.githubusercontent.com/u/155234749?v=4&s=320',
   bio: 'よりよい明日をつくるために、技術と創造性の可能性を探っています。',
 } as const;
+
+export const projects = [
+  { name: 'gh-qw', description: 'リポジトリと Git worktree の配置をそろえる GitHub CLI 拡張' },
+  { name: 'gh-settings', description: 'GitHub のリポジトリ設定を YAML で管理するツール' },
+  { name: 'agents', description: 'テストや文書作成に使える AI エージェント向けスキル集' },
+] as const;
 
 // 共通ナビゲーションには各ページの正規のパスを使う。
 export const navigation = [

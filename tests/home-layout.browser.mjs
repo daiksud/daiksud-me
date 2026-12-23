@@ -28,7 +28,7 @@ export async function checkHomeGeometry(page, width) {
       return range.getClientRects().length;
     }), 1, 'NAV-04 desktop tagline fits on one line');
   }
-  const names = ['ようこそ', '最新の記事', '自己紹介', '最近のコミット'];
+  const names = ['ようこそ', '最新の記事', '自己紹介', '作ったもの'];
   const boxes = {};
   for (const name of names) {
     const region = page.getByRole('region', { name, exact: true });
@@ -42,7 +42,7 @@ export async function checkHomeGeometry(page, width) {
   const welcome = boxes['ようこそ'];
   const posts = boxes['最新の記事'];
   const about = boxes['自己紹介'];
-  const commits = boxes['最近のコミット'];
+  const projects = boxes['作ったもの'];
   assert.ok(Math.abs(welcome.left - main.x) <= 1 && Math.abs(welcome.right - main.x - main.width) <= 1,
     'NAV-04 home panes use the full main column on wide screens');
   assert.ok(Math.abs(welcome.left - posts.left) <= 1 && Math.abs(welcome.right - posts.right) <= 1,
@@ -52,7 +52,7 @@ export async function checkHomeGeometry(page, width) {
   assert.ok(about.top >= posts.bottom && about.top - posts.bottom <= 32,
     'NAV-04 supporting content follows latest articles without an empty row');
   if (width >= 1000) {
-    assert.ok(Math.abs(about.top - commits.top) <= 1 && about.right <= commits.left,
+    assert.ok(Math.abs(about.top - projects.top) <= 1 && about.right <= projects.left,
       'NAV-04 supporting panes start together without overlap');
   } else {
     for (let i = 1; i < names.length; i++) {
