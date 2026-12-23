@@ -1,5 +1,5 @@
 ---
-import { profile, site } from '../config/site';
+import { profile, projects, site } from '../config/site';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import type { BlogContent } from '../lib/content';
 import BrandLogo from './BrandLogo.astro';
@@ -15,7 +15,7 @@ const latestPosts = posts.slice(0, 3);
 const homeSections = [
   { label: '最新の記事', href: '#posts' },
   { label: '自己紹介', href: '#about' },
-  { label: '最近のコミット', href: '#commits' },
+  { label: '作ったもの', href: '#projects' },
 ] as const;
 ---
 
@@ -61,16 +61,31 @@ const homeSections = [
       </div>
     </Pane>
 
-    <Pane id="commits" class="commits-pane" title="最近のコミット" headingId="commits-heading" tabindex={-1}>
-      <a slot="meta" class="pane-link" href={site.commitsUrl} lang="en" target="_blank" rel="noopener">GitHub <Icon name="arrow" size={16} /></a>
-      <div class="repository-summary">
-        <span class="repository-icon"><Icon name="branch" size={26} /></span>
-        <div>
-          <p class="repository-name">{site.name}</p>
-          <p class="repository-description">このサイトを少しずつ育てています。</p>
-        </div>
-      </div>
-      <a class="text-link" href={site.commitsUrl} target="_blank" rel="noopener">GitHubで変更履歴を見る <Icon name="arrow" size={16} /></a>
+    <Pane id="projects" class="projects-pane" title="作ったもの" headingId="projects-heading" tabindex={-1}>
+      <a slot="meta" class="pane-link" href={`${profile.githubUrl}?tab=repositories`} target="_blank" rel="noopener">
+        <BrandLogo name="github" size={16} /> リポジトリ一覧 <Icon name="arrow" size={16} />
+      </a>
+      <ul class="project-list">
+        {projects.map(({ name, description }) => (
+          <li>
+            <a
+              class="repository-summary"
+              href={`${profile.githubUrl}/${name}`}
+              target="_blank"
+              rel="noopener"
+              aria-labelledby={`project-${name}`}
+              aria-describedby={`project-${name}-description`}
+            >
+              <span class="repository-icon"><Icon name="branch" size={20} /></span>
+              <div>
+                <h3 id={`project-${name}`} class="repository-name">{name}</h3>
+                <p id={`project-${name}-description`} class="repository-description">{description}</p>
+              </div>
+              <Icon name="arrow" size={16} />
+            </a>
+          </li>
+        ))}
+      </ul>
     </Pane>
   </div>
 </SiteLayout>
@@ -224,29 +239,38 @@ const homeSections = [
     font-size: 0.7rem;
   }
 
+  .project-list li + li {
+    border-top: 1px solid var(--border);
+  }
+
   .repository-summary {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
     gap: 0.8rem;
-    margin-block: 1.1rem;
+    padding-block: 0.7rem;
+
+    &:hover {
+      text-decoration: none;
+    }
+
+    &:hover .repository-name {
+      text-decoration: underline;
+    }
   }
 
   .repository-icon {
     color: var(--green);
-    padding-top: 0.1rem;
   }
 
   .repository-name {
-    color: var(--blue);
     font-size: 0.95rem;
     font-weight: 600;
   }
 
   .repository-description {
-    margin-top: 0.25rem;
     font-family: var(--sans);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     color: var(--muted);
     word-break: normal;
     word-break: auto-phrase;

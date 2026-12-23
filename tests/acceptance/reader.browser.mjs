@@ -108,9 +108,10 @@ try {
       for (const [name, domain] of [['GitHub', 'github.com'], ['X', 'x.com'], ['Zenn', 'zenn.dev']]) {
         await checkExternalLink(about.getByRole('link', { name, exact: true }), `https://${domain}/daiksud`);
       }
-      const commits = page.getByRole('region', { name: '最近のコミット', exact: true });
-      for (const name of ['GitHub', 'GitHubで変更履歴を見る']) {
-        await checkExternalLink(commits.getByRole('link', { name, exact: true }), 'https://github.com/daiksud/daiksud-me/commits/main/');
+      const projects = page.getByRole('region', { name: '作ったもの', exact: true });
+      await checkExternalLink(projects.getByRole('link', { name: 'リポジトリ一覧', exact: true }), 'https://github.com/daiksud?tab=repositories');
+      for (const name of ['gh-qw', 'gh-settings', 'agents']) {
+        await checkExternalLink(projects.getByRole('link', { name, exact: true }), `https://github.com/daiksud/${name}`);
       }
       const toc = page.getByRole('navigation', { name: 'このページの内容', exact: true });
       const ls = page.getByRole('region', { name: 'ようこそ', exact: true }).getByText('ls', { exact: true });
@@ -119,7 +120,7 @@ try {
       const tocBox = await toc.boundingBox();
       assert.ok(commandBox.y + commandBox.height <= tocBox.y + 1 || commandBox.x + commandBox.width <= tocBox.x + 1,
         'NAV-03 command precedes its output');
-      for (const [name, hash] of [['最新の記事', '#posts'], ['自己紹介', '#about'], ['最近のコミット', '#commits']]) {
+      for (const [name, hash] of [['最新の記事', '#posts'], ['自己紹介', '#about'], ['作ったもの', '#projects']]) {
         const target = page.getByRole('region', { name, exact: true });
         assert.equal(await target.count(), 1, 'NAV-03 unique named destination');
         const link = toc.getByRole('link', { name, exact: true });

@@ -22,7 +22,7 @@ description: ホームのペイン、記事レイアウト、文字組みを変�
 | ウェルカム | `welcome-pane` | サイトの概要と `ls` の出力を模したページ内目次 |
 | 記事 | `posts-pane` | 最新の 3 件と全記事数。記事がないときはその案内 |
 | 自己紹介 | `about-pane` | アバター、名前、活動内容、所在地、紹介文、詳しいプロフィールへのリンク |
-| コミット | `commits-pane` | GitHub の変更履歴へのリンク |
+| 作ったもの | `projects-pane` | 制作物の名前と概要、各 GitHub リポジトリとリポジトリ一覧へのリンク |
 | フッター | `footer-pane` | 締めのプロンプト、GitHub、X、Zenn、RSS へのリンクと著作権表示 |
 
 6 つのペインは [Pane.astro](../../src/components/Pane.astro) を使います。
@@ -31,7 +31,7 @@ description: ホームのペイン、記事レイアウト、文字組みを変�
 - [SiteLayout.astro](../../src/layouts/SiteLayout.astro) はサイドバー（`aside`）とフッター（`footer`）を同名のグリッド領域 `sidebar`、`footer` に配置します。ブランド名とタグラインを表示する上部バーはペインに含めません。
 - [Home.astro](../../src/components/Home.astro) は残りの 4 つを `dashboard` 直下の `section` として配置します。ウェルカムはコマンド行と `h1` から始め、ほかの 3 つには共通のペイン見出しを付けます。
 
-画面幅 1280px で共通ナビゲーションの位置が、1000px で自己紹介とコミットの並び方が変わります。
+画面幅 1280px で共通ナビゲーションの位置が、1000px で「自己紹介」と「作ったもの」の並び方が変わります。
 変更時は[ナビゲーションとホームの目次](../features/navigation.feature.md)に沿って、余白、リンク先、キーボード操作を確認します。
 
 ### 記事と目次
