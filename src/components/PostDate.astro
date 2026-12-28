@@ -1,0 +1,35 @@
+---
+import type { BlogContent } from '../lib/content';
+import { formatDate, formatIsoDate } from '../lib/date';
+import BrandLogo from './BrandLogo.astro';
+
+interface Props {
+  post: BlogContent['posts'][number]['post'];
+}
+const { post } = Astro.props;
+---
+
+<div class="post-date">
+  <time datetime={formatIsoDate(post.data.publishedAt)}>{formatDate(post.data.publishedAt)}</time>
+  {post.collection === 'zenn' && (
+    <span lang="en"><BrandLogo name="zenn" size={15} />Zenn</span>
+  )}
+</div>
+
+<style>
+  .post-date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.85rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--blue);
+    }
+  }
+</style>

@@ -1,7 +1,7 @@
 import { checkSharedPreview } from './open-graph.browser.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { checkArticleStart, checkEmptyContent, checkFixtureContent } from './content.browser.mjs';
+import { checkArticleStart, checkEmptyContent, checkExternalLink, checkFixtureContent } from './content.browser.mjs';
 import { checkNotFound } from './not-found.browser.mjs';
 import { checkHomeGeometry } from '../home-layout.browser.mjs';
 import { checkFeedDiscovery, checkFixtureFeed, checkFooterFeed } from './rss.browser.mjs';
@@ -11,14 +11,6 @@ import { join } from 'node:path';
 const base = process.argv[2];
 const fixtures = process.argv[3] === '--fixtures';
 const empty = process.argv[3] === '--empty';
-async function checkExternalLink(link, href) {
-  assert.ok(await link.isVisible(), 'NAV-01 external link is available');
-  assert.equal(await link.getAttribute('href'), href, 'NAV-01 external destination');
-  assert.equal(await link.getAttribute('target'), '_blank');
-  const relations = (await link.getAttribute('rel')).split(/\s+/);
-  assert.ok(relations.includes('noopener'), 'NAV-01 external link protects its opener');
-  assert.ok(!relations.includes('noreferrer'), 'NAV-01 external link preserves referral');
-}
 const browser = await chromium.launch();
 try {
   for (const width of empty ? [1440] : fixtures ? [390] : [1920, 1440, 1280, 1279, 1000, 999, 390]) {
@@ -88,7 +80,7 @@ try {
     try {
       await navigate(() => page.goto(base, { waitUntil: 'load' }));
       if (width === 1440 || width === 390) await checkNotFound(browser, base, width);
-      await checkFooterFeed(page, base);
+      const feed = await checkFooterFeed(page, base);
       if (empty) {
         await checkFixtureFeed(page, base, { empty: true });
         await checkEmptyContent(page, base);
@@ -161,9 +153,16 @@ try {
       await navigate(() => navigation.getByRole('link', { name: '記事一覧', exact: true }).click());
       assert.equal(new URL(page.url()).pathname, '/posts', 'NAV-01 Posts destination');
       assert.equal(await navigation.getByRole('link', { name: '記事一覧', exact: true }).getAttribute('aria-current'), 'page');
+      const zenn = feed.items.find((item) => item.link.startsWith('https://zenn.dev/daiksud/articles/'));
+      assert.ok(zenn, 'RSS-01 feed includes Zenn articles');
+      const zennDestination = page.locator(`a[href="${zenn.link}"]`);
+      const zennArticle = main.getByRole('article', { name: zenn.title, exact: true }).filter({ has: zennDestination });
+      await checkExternalLink(zennArticle.getByRole('link', { name: zenn.title, exact: true }), zenn.link);
+      assert.ok(await zennArticle.getByText('Zenn', { exact: true }).isVisible(), 'The post index identifies Zenn');
+      const internalLink = page.locator('a[href^="/"]');
       const post = main.getByRole('listitem')
         .filter({ has: page.getByRole('list', { name: 'タグ一覧', exact: true }) })
-        .first().getByRole('heading', { level: 2 }).getByRole('link');
+        .getByRole('heading', { level: 2 }).getByRole('link').and(internalLink).first();
       const postHref = await post.getAttribute('href');
       const postTitle = (await post.innerText()).trim();
       assert.match(postHref, /^\/[^/]+$/, 'POST-01 root-level post route');
@@ -181,15 +180,23 @@ try {
       const group = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: tagName, exact: true }) });
       assert.equal(await group.count(), 1, 'TAG-01 tag destination');
       const listedPost = group.getByRole('list').getByRole('link').first();
-      const listedTitle = (await listedPost.innerText()).trim();
       const listedHref = await listedPost.getAttribute('href');
-      assert.match(listedHref, /^\/[^/]+$/, 'TAG-01 root-level post route');
-      await navigate(() => listedPost.click());
-      await readArticle(listedTitle, listedHref);
-      assert.ok(await main.getByRole('list', { name: 'タグ一覧', exact: true }).getByRole('link').count(), 'TAG-01 listed post tags');
+      if (listedHref.startsWith('https://')) {
+        assert.ok(feed.items.some((item) => item.link === listedHref), 'TAG-01 external article belongs to the feed');
+        await checkExternalLink(listedPost, listedHref);
+      } else {
+        const listedTitle = (await listedPost.innerText()).trim();
+        assert.match(listedHref, /^\/[^/]+$/, 'TAG-01 root-level post route');
+        await navigate(() => listedPost.click());
+        await readArticle(listedTitle, listedHref);
+        assert.ok(await main.getByRole('list', { name: 'タグ一覧', exact: true }).getByRole('link').count(), 'TAG-01 listed post tags');
+      }
       await navigate(() => navigation.getByRole('link', { name: 'タグ一覧', exact: true }).click());
       assert.equal(new URL(page.url()).pathname, '/tags', 'NAV-01 Tags destination');
       assert.equal(await navigation.getByRole('link', { name: 'タグ一覧', exact: true }).getAttribute('aria-current'), 'page');
+      const zennGroup = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '#zenn', exact: true }) });
+      await checkExternalLink(zennGroup.getByRole('link', { name: zenn.title, exact: true }).and(zennDestination), zenn.link);
+      assert.ok(await zennGroup.getByText('Zenn', { exact: true }).first().isVisible(), 'The tag index identifies Zenn');
     } catch (error) {
       try {
         const output = process.env.ACCEPTANCE_ARTIFACT_DIR ?? 'test-results/browser';

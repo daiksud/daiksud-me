@@ -2,6 +2,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { site } from '../config/site';
 import { getBlogContent } from '../lib/content';
+import { postLink } from '../lib/posts';
 
 export async function GET(context: APIContext) {
   const { posts } = await getBlogContent();
@@ -15,7 +16,7 @@ export async function GET(context: APIContext) {
       title: post.data.title,
       description: post.data.description,
       pubDate: post.data.publishedAt,
-      link: `/${post.id}`,
+      link: postLink(post).href,
     })),
   });
 }

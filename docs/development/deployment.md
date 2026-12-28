@@ -33,6 +33,18 @@ Node.js は `.node-version`、パッケージマネージャーは `pnpm-lock.ya
 既定の Corepack 設定では `packageManager` が `PNPM_VERSION` より優先されます。
 Cloudflare の[ビルド設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)と[ビルドイメージ](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)も参照してください。
 
+### Zenn の記事を反映する
+
+[daiksud/zenn の Blog](https://github.com/daiksud/zenn/actions/workflows/blog.yml) は `main` の記事変更を検証し、
+[Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) で `daiksud-me` の `main` を再ビルドします。
+Hook の名前は `daiksud-zenn-articles` です。URL は Zenn 側の Actions Secret `DAIKSUD_ME_DEPLOY_HOOK` に保存します。
+
+1. Blog の実行結果で検証とビルドの受付を確認します。受付時点では公開は完了していません。
+2. ジョブに表示されたビルド ID を Workers Builds の履歴と照合し、デプロイ成功後に記事一覧と RSS を確認します。
+3. 原稿を取得できない場合や公開日時が不正な場合はビルドが失敗し、公開中のサイトが残ります。原因を解消して再実行します。
+
+予約時刻を過ぎてから手動で反映する場合も、Blog の「Run workflow」で `main` を指定します。時刻に合わせた定期実行はありません。
+
 ### GitHub にデプロイを記録する仕組み
 
 [Record Cloudflare deployment](../../.github/workflows/record-cloudflare-deployment.yml) は、対象リポジトリの Cloudflare アプリから成功したビルドの通知を受け取ると、Check Suite を取得します。

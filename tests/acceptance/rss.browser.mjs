@@ -18,13 +18,18 @@ export async function checkFooterFeed(page, base) {
   assert.equal(new URL(page.url()).pathname, '/rss.xml', 'RSS-06 feed destination');
   assert.equal(response.status(), 200, 'RSS-06 keyboard activation opens feed');
   assert.match(response.headers()['content-type'], /^(application\/(rss\+xml|xml)|text\/xml)(;|$)/i, 'RSS-06 XML media type');
-  const feed = await parseFeed(page, await response.text());
+  // Chromium can transcode an RSS navigation without an HTTP charset as Windows-1252.
+  const xml = await page.request.get(response.url());
+  assert.equal(xml.status(), 200, 'RSS-01 feed is available');
+  const feed = await parseFeed(page, await xml.text());
   assert.equal(feed.link, 'https://daiksud.me', 'RSS-06 feed keeps production origin');
   for (const item of feed.items) {
-    assert.match(item.link, /^https:\/\/daiksud\.me\/[^/?#]+$/, 'RSS-05 production article URL without trailing slash');
+    assert.match(item.link, /^https:\/\/(?:daiksud\.me\/[^/?#]+|zenn\.dev\/daiksud\/articles\/[a-z0-9_-]+)$/,
+      'RSS-05 article URL belongs to the site or its Zenn author');
     assert.equal(item.guid, item.link, 'RSS-05 production article identity');
   }
   await page.goto(base);
+  return feed;
 }
 
 export async function checkFeedDiscovery(page) {
@@ -44,6 +49,7 @@ export async function checkFixtureFeed(page, base, { empty = false } = {}) {
   assert.equal(feed.link, 'https://daiksud.me', 'RSS-01 production channel link');
   assert.deepEqual(feed.items, empty ? [] : [
     { title: 'フィクスチャーの記事', description: '生成HTMLを検証するための記事。', date: '2026-01-04T00:00:00.000Z', link: 'https://daiksud.me/fixture-post', guid: 'https://daiksud.me/fixture-post' },
+    { title: '外部のテスト記事', description: 'Zenn に掲載した記事の要約です。', date: '2026-01-03T15:05:00.000Z', link: 'https://zenn.dev/daiksud/articles/fixture-zenn-post', guid: 'https://zenn.dev/daiksud/articles/fixture-zenn-post' },
     { title: 'second-post', description: '公開記事とは独立したフィクスチャー。', date: '2026-01-03T00:00:00.000Z', link: 'https://daiksud.me/second-post', guid: 'https://daiksud.me/second-post' },
     { title: 'third-post', description: '公開記事とは独立したフィクスチャー。', date: '2026-01-02T00:00:00.000Z', link: 'https://daiksud.me/third-post', guid: 'https://daiksud.me/third-post' },
     { title: 'フィクスチャーのプロフィール', description: '共通記事表示を確認するプロフィール。', date: '2026-01-01T00:00:00.000Z', link: 'https://daiksud.me/profile', guid: 'https://daiksud.me/profile' },

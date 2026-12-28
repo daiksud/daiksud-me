@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { loadZennArticles } from './lib/zenn';
 
 const posts = defineCollection({
   loader: glob({ base: './src/content/posts', pattern: '*.{md,mdx}' }),
@@ -37,4 +38,14 @@ const tags = defineCollection({
   }),
 });
 
-export const collections = { posts, tags };
+const zenn = defineCollection({
+  loader: loadZennArticles,
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    publishedAt: z.date(),
+    topics: z.array(z.string()),
+  }),
+});
+
+export const collections = { posts, tags, zenn };

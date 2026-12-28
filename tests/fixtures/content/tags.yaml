@@ -8,3 +8,5 @@ catalog:
       tone: orange
     - slug: fixture-tag
       tone: purple
+    - slug: zenn
+      tone: blue

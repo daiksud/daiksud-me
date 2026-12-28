@@ -1,5 +1,21 @@
 import assert from 'node:assert/strict';
 
+export async function checkExternalLink(link, href) {
+  assert.ok(await link.isVisible(), 'External link is available');
+  assert.equal(await link.getAttribute('href'), href, 'External destination');
+  assert.equal(await link.getAttribute('target'), '_blank');
+  const relations = (await link.getAttribute('rel')).split(/\s+/);
+  assert.ok(relations.includes('noopener'), 'External link protects its opener');
+  assert.ok(!relations.includes('noreferrer'), 'External link preserves referral');
+}
+
+async function checkFixtureZenn(scope) {
+  await checkExternalLink(scope.getByRole('link', { name: '外部のテスト記事', exact: true }),
+    'https://zenn.dev/daiksud/articles/fixture-zenn-post');
+  assert.ok(await scope.getByText('Zenn', { exact: true }).isVisible(), 'The article source is visible');
+  assert.ok(await scope.getByText('2026年1月4日', { exact: true }).isVisible(), 'The publication date uses JST');
+}
+
 export async function checkEmptyContent(page, base) {
   const main = page.getByRole('main');
   assert.ok(await page.getByRole('region', { name: '最新の記事', exact: true })
@@ -96,23 +112,42 @@ export async function checkFixtureContent(page, base) {
   await navigation.getByRole('link', { name: 'ホーム', exact: true }).click();
   const latest = page.getByRole('region', { name: '最新の記事', exact: true });
   assert.deepEqual(await latest.getByRole('heading', { level: 3 }).allTextContents(),
-    ['フィクスチャーの記事', 'second-post', 'third-post'], 'Home shows the latest three posts');
+    ['フィクスチャーの記事', '外部のテスト記事', 'second-post'], 'Home shows the latest three posts across sources');
+  assert.ok(await latest.getByText('5件の記事', { exact: true }).isVisible());
+  await checkFixtureZenn(latest.getByRole('article', { name: '外部のテスト記事', exact: true }));
   assert.ok(await latest.getByText('生成HTMLを検証するための記事。', { exact: true }).isVisible(), 'Post summary is readable');
   await latest.getByRole('link', { name: 'フィクスチャーの記事', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, '/fixture-post', 'Home opens the root-level article');
   assert.ok(await main.getByRole('article', { name: 'フィクスチャーの記事', exact: true }).isVisible());
   await navigation.getByRole('link', { name: '記事一覧', exact: true }).click();
+  assert.deepEqual(await main.getByRole('heading', { level: 2 }).allTextContents(),
+    ['フィクスチャーの記事', '外部のテスト記事', 'second-post', 'third-post', 'フィクスチャーのプロフィール'],
+    'The post index includes published articles only, newest first');
+  assert.ok(await main.getByText('5件の記事', { exact: true }).isVisible());
+  const zenn = main.getByRole('article', { name: '外部のテスト記事', exact: true });
+  await checkFixtureZenn(zenn);
+  assert.ok(await zenn.getByText('Zenn に掲載した記事の要約です。', { exact: true }).isVisible());
+  assert.deepEqual((await zenn.getByRole('list', { name: 'タグ一覧' }).getByRole('link').allTextContents()).sort(),
+    ['#development', '#zenn'], 'Only known topics and the source tag are linked');
+  for (const path of ['/fixture-zenn-post', '/og/fixture-zenn-post.png']) {
+    assert.equal((await page.request.get(new URL(path, base).href, { maxRedirects: 0 })).status(), 404,
+      'Zenn articles have no local page or generated image');
+  }
   await main.getByRole('link', { name: 'フィクスチャーのプロフィール', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, '/profile', 'Profile participates in the post listing');
   assert.ok(await main.getByRole('article', { name: 'フィクスチャーのプロフィール', exact: true }).isVisible());
   await navigation.getByRole('link', { name: 'タグ一覧', exact: true }).click();
   const development = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '#development', exact: true }) });
+  const zennGroup = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '#zenn', exact: true }) });
+  for (const section of [development, zennGroup]) {
+    await checkFixtureZenn(section.getByRole('listitem').filter({ hasText: '外部のテスト記事' }));
+  }
   await development.getByRole('link', { name: 'フィクスチャーのプロフィール', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, '/profile', 'Profile participates in its tag listing');
   assert.ok(await main.getByRole('article', { name: 'フィクスチャーのプロフィール', exact: true }).isVisible());
   await navigation.getByRole('link', { name: 'タグ一覧', exact: true }).click();
   assert.deepEqual(await main.getByRole('heading', { level: 2 }).allTextContents(),
-    ['#fixture-tag', '#development', '#essay'], 'Used tags ordered by usage and identifier');
+    ['#fixture-tag', '#development', '#essay', '#zenn'], 'Used tags ordered by usage and identifier');
   await tagColors(main, colors);
   assert.equal(await main.getByRole('link', { name: '#unused-tag', exact: true }).count(), 0, 'Unused tag omitted');
   const group = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '#fixture-tag', exact: true }) });
@@ -136,12 +171,7 @@ export async function checkFixtureContent(page, base) {
     await element.decode();
     return element.naturalWidth > 0 && element.naturalHeight > 0;
   }), 'Fixture image loads and can be decoded');
-  const external = article.getByRole('link', { name: 'Fixture reference', exact: true });
-  assert.equal(await external.getAttribute('href'), 'https://example.com/fixture-reference');
-  assert.equal(await external.getAttribute('target'), '_blank', 'External link opens a new window');
-  const relations = (await external.getAttribute('rel')).split(/\s+/);
-  assert.ok(relations.includes('noopener'), 'External link protects its opener');
-  assert.ok(!relations.includes('noreferrer'), 'External link preserves referral');
+  await checkExternalLink(article.getByRole('link', { name: 'Fixture reference', exact: true }), 'https://example.com/fixture-reference');
   await article.getByRole('link', { name: 'Second fixture article', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, '/second-post', 'Internal Markdown navigation');
   assert.ok(await main.getByRole('heading', { level: 1, name: 'second-post', exact: true }).isVisible());

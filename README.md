@@ -8,12 +8,13 @@ description: Astro で動く個人ブログを手元で起動し、記事の執�
 
 [daiksud.me](https://daiksud.me) は、技術の実験や個人プロジェクトについて書く日本語のブログです。
 Astro で Markdown と MDX から静的なページを生成し、Cloudflare Workers で配信します。
-記事の要約は [RSS](https://daiksud.me/rss.xml) でも読めます。
+[記事一覧](https://daiksud.me/posts)と [RSS](https://daiksud.me/rss.xml) には [Zenn](https://zenn.dev/daiksud) の記事も公開日順に掲載します。
 
 ### 手元でサイトを開く
 
 [mise](https://mise.jdx.dev/) を用意し、リポジトリのルートで [mise.toml](mise.toml) の内容を確認してから実行します。
 Node.js と pnpm のバージョンは [.node-version](.node-version) と [package.json](package.json) で指定しています。
+開発サーバーの起動、型チェック、ビルドには Git と GitHub への接続が必要です。[手元の Zenn 原稿を使う方法](docs/writing.md#zenn-の記事を掲載する)もあります。
 
 ```sh
 mise trust mise.toml

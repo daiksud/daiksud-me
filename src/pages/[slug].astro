@@ -7,7 +7,8 @@ import type { TagDefinition } from '../lib/tags';
 export async function getStaticPaths() {
   const { posts, siteTags } = await getBlogContent();
 
-  return posts.map(({ post, tags }) => {
+  return posts.flatMap(({ post, tags }) => {
+    if (post.collection !== 'posts') return [];
     if (['posts', 'tags', '404'].includes(post.id)) {
       throw new Error(`Post slug "${post.id}" conflicts with an existing page`);
     }
