@@ -18,8 +18,9 @@ async function checkFixtureZenn(scope) {
 
 export async function checkEmptyContent(page, base) {
   const main = page.getByRole('main');
-  assert.ok(await page.getByRole('region', { name: '最新の記事', exact: true })
-    .getByRole('heading', { name: '記事はまだありません。', exact: true }).isVisible(), 'Home explains the empty post collection');
+  const latest = page.getByRole('region', { name: '最新の記事', exact: true });
+  assert.ok(await latest.getByRole('heading', { name: '記事はまだありません。', exact: true }).isVisible(), 'Home explains the empty post collection');
+  assert.equal(await latest.getByRole('link', { name: 'もっと読む', exact: true }).count(), 0, 'No more posts to read');
   for (const path of ['/', '/posts', '/tags']) {
     assert.equal((await page.goto(new URL(path, base).href)).status(), 200, 'Empty collection pages are available');
     assert.equal(await page.getByRole('navigation', { name: 'タグ一覧', exact: true }).getByRole('link').count(), 0,
@@ -119,7 +120,13 @@ export async function checkFixtureContent(page, base) {
   await latest.getByRole('link', { name: 'フィクスチャーの記事', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, '/fixture-post', 'Home opens the root-level article');
   assert.ok(await main.getByRole('article', { name: 'フィクスチャーの記事', exact: true }).isVisible());
-  await navigation.getByRole('link', { name: '記事一覧', exact: true }).click();
+  await navigation.getByRole('link', { name: 'ホーム', exact: true }).click();
+  const more = latest.getByRole('link', { name: 'もっと読む', exact: true });
+  assert.ok(await more.isVisible(), 'Home offers a link to more posts');
+  const lastPost = await latest.getByRole('article').last().boundingBox();
+  assert.ok((await more.boundingBox()).y >= lastPost.y + lastPost.height, 'Read more follows the latest posts');
+  await more.click();
+  assert.equal(new URL(page.url()).pathname, '/posts', 'Read more opens the post index in the same tab');
   assert.deepEqual(await main.getByRole('heading', { level: 2 }).allTextContents(),
     ['フィクスチャーの記事', '外部のテスト記事', 'second-post', 'third-post', 'フィクスチャーのプロフィール'],
     'The post index includes published articles only, newest first');

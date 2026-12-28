@@ -38,7 +38,12 @@ const homeSections = [
     <Pane id="posts" class="posts-pane" title="最新の記事" headingId="posts-heading" tabindex={-1}>
       <span slot="meta" class="pane-label">{posts.length}件の記事</span>
       <PostList posts={latestPosts} headingLevel="h3" />
-      <p slot="footer" class="pane-footnote"><span aria-hidden="true">// </span>小さく進めて、学び続ける。</p>
+      <div slot="footer" class="pane-footnote">
+        <p><span aria-hidden="true">// </span>小さく進めて、学び続ける。</p>
+        {posts.length > latestPosts.length && (
+          <a class="text-link" href="/posts">もっと読む <Icon name="arrow" size={16} /></a>
+        )}
+      </div>
     </Pane>
 
     <Pane id="about" class="about-pane" title="自己紹介" headingId="about-heading" tabindex={-1}>
@@ -201,6 +206,7 @@ const homeSections = [
     word-break: auto-phrase;
   }
 
+  .pane-footnote,
   .profile-actions,
   .profile-links {
     display: flex;
@@ -237,6 +243,10 @@ const homeSections = [
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 0.7rem;
+
+    .text-link {
+      margin-inline-start: auto;
+    }
   }
 
   .project-list li + li {
