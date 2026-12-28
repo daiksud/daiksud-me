@@ -123,8 +123,15 @@ export async function checkFixtureContent(page, base) {
   await navigation.getByRole('link', { name: 'ホーム', exact: true }).click();
   const more = latest.getByRole('link', { name: 'もっと読む', exact: true });
   assert.ok(await more.isVisible(), 'Home offers a link to more posts');
-  const lastPost = await latest.getByRole('article').last().boundingBox();
-  assert.ok((await more.boundingBox()).y >= lastPost.y + lastPost.height, 'Read more follows the latest posts');
+  const lastPost = latest.getByRole('article').last();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const postBox = await lastPost.boundingBox();
+    const titleBox = await lastPost.getByRole('heading').getByRole('link').boundingBox();
+    const moreBox = await more.boundingBox();
+    assert.ok(moreBox.y >= postBox.y + postBox.height, 'Read more follows the latest posts');
+    assert.ok(Math.abs(moreBox.x - titleBox.x) <= 1, `Read more aligns with the post title at ${width}px`);
+  }
   await more.click();
   assert.equal(new URL(page.url()).pathname, '/posts', 'Read more opens the post index in the same tab');
   assert.deepEqual(await main.getByRole('heading', { level: 2 }).allTextContents(),

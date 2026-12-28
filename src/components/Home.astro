@@ -39,10 +39,10 @@ const homeSections = [
       <span slot="meta" class="pane-label">{posts.length}件の記事</span>
       <PostList posts={latestPosts} headingLevel="h3" />
       <div slot="footer" class="pane-footnote">
-        <p><span aria-hidden="true">// </span>小さく進めて、学び続ける。</p>
         {posts.length > latestPosts.length && (
           <a class="text-link" href="/posts">もっと読む <Icon name="arrow" size={16} /></a>
         )}
+        <p><span aria-hidden="true">// </span>小さく進めて、学び続ける。</p>
       </div>
     </Pane>
 
@@ -239,14 +239,11 @@ const homeSections = [
   }
 
   .pane-footnote {
+    justify-content: space-between;
     padding-top: 0.85rem;
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 0.7rem;
-
-    .text-link {
-      margin-inline-start: auto;
-    }
   }
 
   .project-list li + li {
