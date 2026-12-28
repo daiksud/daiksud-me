@@ -1,7 +1,8 @@
 ---
 import type { BlogContent } from '../lib/content';
-import { formatDate, formatIsoDate } from '../lib/date';
+import { postLink } from '../lib/posts';
 import Icon from './Icon.astro';
+import PostDate from './PostDate.astro';
 import PostTags from './PostTags.astro';
 
 interface Props {
@@ -23,17 +24,15 @@ const Heading = headingLevel;
 ) : (
   <ul class="post-list">
     {posts.map(({ post, tags }) => {
-      const titleId = `post-${post.id}-title`;
+      const titleId = `${post.collection}-${post.id}-title`;
       return (
         <li class="post-list-item">
           <article class="post-summary" aria-labelledby={titleId}>
-            <time class="post-summary-date" datetime={formatIsoDate(post.data.publishedAt)}>
-              {formatDate(post.data.publishedAt)}
-            </time>
+            <PostDate post={post} />
             <Heading id={titleId} class="post-summary-title">
-              <a href={`/${post.id}`}>
+              <a {...postLink(post)}>
                 <span>{post.data.title}</span>
-                <Icon name="arrow" size={18} />
+                <Icon name={post.collection === 'zenn' ? 'external' : 'arrow'} size={18} />
               </a>
             </Heading>
             <p class="post-summary-description">{post.data.description}</p>
@@ -63,11 +62,6 @@ const Heading = headingLevel;
     gap: 0.65rem;
     padding-block: 1.5rem;
 
-    .post-summary-date {
-      color: var(--muted);
-      font-size: 0.75rem;
-    }
-
     .post-summary-title {
       font-family: var(--sans);
       font-size: clamp(1.15rem, 2vw, 1.4rem);
@@ -81,6 +75,9 @@ const Heading = headingLevel;
         gap: 0.5rem;
         min-height: 44px;
         color: var(--text);
+        overflow-wrap: anywhere;
+
+        :global(svg) { flex-shrink: 0; }
 
         &:hover {
           color: var(--blue);

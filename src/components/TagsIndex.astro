@@ -1,6 +1,8 @@
 ---
 import type { BlogContent } from '../lib/content';
-import { formatDate, formatIsoDate } from '../lib/date';
+import { postLink } from '../lib/posts';
+import Icon from './Icon.astro';
+import PostDate from './PostDate.astro';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import Pane from './Pane.astro';
 import TerminalPrompt from './TerminalPrompt.astro';
@@ -48,10 +50,11 @@ const description = 'タグごとに新しい記事から探せます。';
             <ol class="tag-post-list">
               {posts.slice(0, 3).map((post) => (
                 <li>
-                  <time datetime={formatIsoDate(post.data.publishedAt)}>
-                    {formatDate(post.data.publishedAt)}
-                  </time>
-                  <a href={`/${post.id}`}>{post.data.title}</a>
+                  <PostDate post={post} />
+                  <a {...postLink(post)}>
+                    <span>{post.data.title}</span>
+                    {post.collection === 'zenn' && <Icon name="external" size={16} />}
+                  </a>
                 </li>
               ))}
             </ol>
@@ -135,7 +138,7 @@ const description = 'タグごとに新しい記事から探せます。';
 
     li {
       display: grid;
-      grid-template-columns: 7.5rem minmax(0, 1fr);
+      grid-template-columns: 11rem minmax(0, 1fr);
       align-items: center;
       gap: 1rem;
       min-width: 0;
@@ -146,13 +149,11 @@ const description = 'タグごとに新しい記事から探せます。';
       }
     }
 
-    time {
-      color: var(--muted);
-      font-size: 0.72rem;
-    }
-
     a {
       display: flex;
+      gap: 0.5rem;
+      overflow-wrap: anywhere;
+      :global(svg) { flex-shrink: 0; }
       min-width: 0;
       min-height: 44px;
       align-items: center;

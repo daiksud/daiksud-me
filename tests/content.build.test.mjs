@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -31,13 +31,25 @@ async function prepareProject() {
 
 const astroCli = join(process.cwd(), 'node_modules', 'astro', 'bin', 'astro.mjs');
 
+function buildOptions(projectDir) {
+  return {
+    cwd: projectDir,
+    encoding: 'utf8',
+    env: { ...process.env, ZENN_ARTICLES_DIR: join(projectDir, 'src/content/zenn') },
+  };
+}
+
+function buildProject(projectDir) {
+  execFileSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
+}
+
 it('RSS-03 preserves Japanese and XML-sensitive title and summary text', async () => {
   const projectDir = await prepareProject();
   const postPath = join(projectDir, 'src/content/posts/fixture-post.md');
   await writeFile(postPath, (await readFile(postPath, 'utf8'))
     .replace(/^title:.*$/m, `title: ${JSON.stringify('日本語 & <記事> "引用" \'例\'')}`)
     .replace(/^description:.*$/m, `description: ${JSON.stringify('要約 & <説明> "引用" \'例\'')}`));
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -55,7 +67,7 @@ it('RSS-02 and OG-02 preserve feed identity on summary edits and redraw cards on
   try {
     const page = await browser.newPage();
     const buildFeed = async () => {
-      execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+      buildProject(projectDir);
       return parseFeed(page, await readFile(join(projectDir, 'dist/rss.xml'), 'utf8'));
     };
     // Exercise both edits in the same two builds, on separate articles.
@@ -87,11 +99,14 @@ afterAll(async () => {
 
 it.each(['populated', 'empty'])('builds %s content that readers can navigate and read', async (content) => {
   const projectDir = await prepareProject();
-  if (content === 'empty') await rm(join(projectDir, 'src/content/posts'), { recursive: true });
-  execFileSync(process.execPath, [astroCli, 'build'], {
-    cwd: projectDir,
-    stdio: 'pipe',
-  });
+  if (content === 'empty') {
+    await rm(join(projectDir, 'src/content/posts'), { recursive: true });
+    const articles = join(projectDir, 'src/content/zenn');
+    for (const file of await readdir(articles)) {
+      if (file.endsWith('.md')) await rm(join(articles, file));
+    }
+  }
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   try {
     await promisify(execFile)(process.execPath, ['tests/acceptance/reader.browser.mjs', server.url, content === 'empty' ? '--empty' : '--fixtures'], {
@@ -107,10 +122,7 @@ describe('tag references during build', () => {
   it('rejects duplicate catalog slugs before rendering conflicting tag groups', async () => {
     const projectDir = await prepareProject();
     await cp('tests/fixtures/invalid/duplicate-tags.yaml', join(projectDir, 'src/content/tags.yaml'));
-    const result = spawnSync(process.execPath, [astroCli, 'build'], {
-      cwd: projectDir,
-      encoding: 'utf8',
-    });
+    const result = spawnSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
 
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toContain('Duplicate tag slug "fixture-tag"');
@@ -119,10 +131,7 @@ describe('tag references during build', () => {
   it('rejects an undefined tag on an article older than the latest three', async () => {
     const projectDir = await prepareProject();
     await cp('tests/fixtures/invalid/old-post.md', join(projectDir, 'src/content/posts/old-post.md'));
-    const result = spawnSync(process.execPath, [astroCli, 'build'], {
-      cwd: projectDir,
-      encoding: 'utf8',
-    });
+    const result = spawnSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
 
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toContain('old-post');
@@ -135,10 +144,7 @@ describe('root article route collisions', () => {
   it.each(['posts', 'tags', '404'])('rejects an article that would occupy /%s', async (slug) => {
     const projectDir = await prepareProject();
     await cp('tests/fixtures/content/posts/fixture-post.md', join(projectDir, `src/content/posts/${slug}.md`));
-    const result = spawnSync(process.execPath, [astroCli, 'build'], {
-      cwd: projectDir,
-      encoding: 'utf8',
-    });
+    const result = spawnSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
 
     expect(result.status).toBe(1);
     expect(result.stdout + result.stderr).toContain(`Post slug "${slug}" conflicts with an existing page`);
@@ -153,7 +159,7 @@ it('OG-01 describes each static page with production Open Graph metadata', async
   await writeFile(postPath, (await readFile(postPath, 'utf8'))
     .replace(/^title:.*$/m, `title: ${JSON.stringify(title)}`)
     .replace(/^description:.*$/m, `description: ${JSON.stringify(description)}`));
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -217,7 +223,7 @@ it('OG-02 uses the brand image, generated article cards and an explicit image wi
     const source = await readFile(postPath, 'utf8');
     await writeFile(postPath, source.replace('tags:', `ogImage: ${image}\ntags:`));
   }
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
 
   const browser = await chromium.launch();
   try {
@@ -266,7 +272,7 @@ it('TOC-01 shows an ordered sticky outline beside the article', async () => {
   const fixture = await readFile('tests/fixtures/toc/basic.md', 'utf8');
   const paragraphs = Array(32).fill('This paragraph keeps the article long enough to read while its outline remains available beside the text.').join('\n\n');
   await writeFile(join(projectDir, 'src/content/posts/toc.md'), fixture + '\n\n' + paragraphs);
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
@@ -309,7 +315,7 @@ it('TOC-01 shows an ordered sticky outline beside the article', async () => {
 
 it('TOC-02a omits outlines for zero or one heading', async () => {
   const projectDir = await prepareProject();
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
@@ -332,7 +338,7 @@ it('TOC-02b includes only h2 and h3, including on Profile', async () => {
     await cp('tests/fixtures/toc/mixed.md', join(projectDir, 'src/content/posts/' + slug + '.md'));
   }
   await cp('tests/fixtures/toc/excluded.md', join(projectDir, 'src/content/posts/excluded.md'));
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
@@ -352,7 +358,7 @@ it('TOC-02b includes only h2 and h3, including on Profile', async () => {
 it('TOC-03 opens a mobile outline and preserves native heading links without JavaScript', async () => {
   const projectDir = await prepareProject();
   await cp('tests/fixtures/toc/labels.md', join(projectDir, 'src/content/posts/toc.md'));
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
@@ -410,7 +416,7 @@ it('TOC-04 keeps long outlines readable within mobile and desktop viewports', as
   const fixture = await readFile('tests/fixtures/toc/long.md', 'utf8');
   const sections = Array.from({ length: 24 }, (_, index) => '\n\n## Additional section ' + (index + 1) + '\n\nSupporting article content.').join('');
   await writeFile(join(projectDir, 'src/content/posts/toc.md'), fixture + sections);
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
@@ -487,7 +493,7 @@ A note stays available.[^note]
 
 [^note]: A footnote stays readable.
 `);
-  execFileSync(process.execPath, [astroCli, 'build'], { cwd: projectDir, stdio: 'pipe' });
+  buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {

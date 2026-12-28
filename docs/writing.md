@@ -53,6 +53,24 @@ Markdown ファイルを用意します。
 記事タイトルはレイアウトが `h1` として表示します。本文は `##` から始め、`#` 見出しは使いません。
 `##` と `###` が合計 2 件以上あると、[記事の目次](features/table-of-contents.feature.md) が自動で表示されます。
 
+### Zenn の記事を掲載する
+
+[daiksud/zenn](https://github.com/daiksud/zenn/tree/main/articles) の `articles/<slug>.md` に記事を書きます。
+`published: true` の記事には `published_at: 2026-07-09 22:42` のように日本時間で初回公開日時を指定してください。日付だけの場合はその日の午前0時です。
+下書きは `published: false` にし、公開日時を省略できます。
+
+ブログはビルド時に同リポジトリの `main` を読み、公開日時を迎えた記事へのリンクを作ります。
+冒頭の段落から100文字までを抜粋し、`topics` のうちブログで定義済みのタグと `#zenn` を付けます。
+記事を下書きに戻すか原稿を削除すると、次のビルドでブログの一覧と RSS から外れます。
+Zenn 上での削除は [Zenn の手順](https://zenn.dev/zenn/articles/zenn-cli-guide)に従います。
+
+記事の変更が `main` に入ると[ブログの再ビルド](development/deployment.md#zenn-の記事を反映する)が始まります。
+予約記事は公開日時以降の最初のビルドで掲載します。手元で別の原稿を試す場合は、記事ディレクトリの絶対パスを指定して起動します。
+
+```sh
+ZENN_ARTICLES_DIR=/path/to/zenn/articles mise exec -- pnpm run dev
+```
+
 ### タグを追加する
 
 まず [src/content/tags.yaml](../src/content/tags.yaml) の `catalog.tags` に使いたいタグがあるか確認します。

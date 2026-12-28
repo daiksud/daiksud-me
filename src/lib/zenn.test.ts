@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { parseZennArticle } from './zenn';
+
+const now = new Date('2026-04-30T15:00:00Z');
+
+function read(date: string, body = '本文', clock = now) {
+  const markdown = `---
+title: Zenn の記事
+topics: [ai, github]
+published: true
+${date}
+---
+
+${body}`;
+  return parseZennArticle('test-article.md', markdown, clock);
+}
+
+describe('Zenn articles', () => {
+  it('includes a date-only publication at midnight in Japan and honors scheduled minutes', () => {
+    expect(read('published_at: 2026-05-01')).toEqual({
+      id: 'test-article', title: 'Zenn の記事', description: '本文',
+      publishedAt: now, topics: ['ai', 'github'],
+    });
+    expect(read('published_at: 2026-05-01 00:01')).toBeUndefined();
+    const release = new Date('2026-04-30T15:01:00Z');
+    expect(read('published_at: 2026-05-01 00:01', '本文', release)?.publishedAt).toEqual(release);
+  });
+
+  it('ignores unpublished drafts even without a date or title', () => {
+    expect(parseZennArticle('draft.md', '---\npublished: false\n---\n', now)).toBeUndefined();
+  });
+
+  it.each(['', 'published_at: 2026-02-29', 'published_at: 2026-01-01 24:00', 'published_at: 2026-01-01T20:30Z'])(
+    'names the file and field for a missing or invalid date (%s)', (date) => {
+      expect(() => read(date)).toThrow(/test-article\.md.*published_at/);
+    },
+  );
+
+  it('extracts plain text from paragraphs without headings, image URLs or code blocks', () => {
+    const body = [
+      '## 見出し', '![image](test.png)', ':::message\n**本文**と[リンク](https://example.com)\n:::',
+      '```js\nalert(1)\n```', '日本語 & `code`',
+    ].join('\n\n');
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('本文とリンク 日本語 & code');
+  });
+
+  it('shortens long excerpts without splitting a surrogate pair', () => {
+    const text = 'あ'.repeat(99) + '📚';
+    expect(read('published_at: 2026-01-01', text + '続き')?.description).toBe(text + '…');
+  });
+});

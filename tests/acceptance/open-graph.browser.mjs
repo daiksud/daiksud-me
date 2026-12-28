@@ -5,8 +5,9 @@ export async function checkSharedPreview(page, base) {
   await checkPreview(page, base, '/');
   const response = await page.request.get(new URL('/rss.xml', base).href);
   const feed = await parseFeed(page, await response.text());
-  assert.ok(feed.items.length > 0, 'OG-01 articles to check');
-  for (const item of feed.items) {
+  const localArticles = feed.items.filter((item) => new URL(item.link).origin === 'https://daiksud.me');
+  assert.ok(localArticles.length > 0, 'OG-01 local articles to check');
+  for (const item of localArticles) {
     await checkPreview(page, base, new URL(item.link).pathname, item);
   }
 }
