@@ -35,7 +35,6 @@ export async function waitForPreview(read, source, {
 
 export async function findPreview(read, source) {
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
-  const deployments = await read(`deployments?sha=${source.sha}&environment=preview&per_page=100`);
   for (const check of checks.toSorted((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
     if (check.head_sha !== source.sha || check.app?.id !== 85455
       || check.app?.slug !== 'cloudflare-workers-and-pages'
@@ -45,6 +44,7 @@ export async function findPreview(read, source) {
       || suite.head_sha !== source.sha || suite.head_branch !== source.branch) continue;
     if (check.status !== 'completed') return null;
     if (check.conclusion !== 'success') throw new Error(`Preview provider failed: ${check.conclusion}`);
+    const deployments = await read(`deployments?sha=${source.sha}&environment=preview&per_page=100`);
     for (const deployment of deployments) {
       if (deployment.sha !== source.sha || deployment.environment !== 'preview'
         || deployment.production_environment !== false) continue;
