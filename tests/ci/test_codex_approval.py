@@ -395,9 +395,11 @@ class ApprovalWorkflowTests(unittest.TestCase):
             with self.subTest(failure=failure):
                 result = execute(fixture(), failure=failure)
                 self.assertEqual(result["code"], 1, result)
-                self.assertNotIn("secret", result["output"])
-                self.assertNotIn("dummy-test-token", result["output"])
+                for channel in ("output", "summary"):
+                    self.assertNotIn("secret", result[channel], channel)
+                    self.assertNotIn("dummy-test-token", result[channel], channel)
                 self.assertNotIn("Codex approval: Approved", result["output"])
+                self.assertIn("Failed", result["summary"])
 
     def test_malformed_pagination_fails(self):
         for value in ({}, [None], [[None]]):
