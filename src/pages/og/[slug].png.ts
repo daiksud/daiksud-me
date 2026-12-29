@@ -12,5 +12,5 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute<{ title: string }, { slug: string }> = async ({ params, props }) => {
   const png = await renderPostCard(params.slug, props.title);
-  return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
+  return new Response(png, { headers: { 'Content-Type': 'image/png' } });
 };
