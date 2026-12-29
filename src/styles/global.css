@@ -32,6 +32,14 @@ pre:focus-visible, table:focus-visible, a:focus-visible, summary:focus-visible, 
   outline-offset: 5px;
   border-radius: 2px;
 }
+@media (forced-colors: active) {
+  a { text-decoration: underline; }
+  a[aria-current="page"] { font-weight: bold; }
+  a:focus-visible, summary:focus-visible, [tabindex="-1"]:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 ::selection { background: var(--selection); color: var(--cyan); }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { list-style: none; padding: 0; }
