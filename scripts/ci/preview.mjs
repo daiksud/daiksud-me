@@ -93,7 +93,8 @@ export async function findPreview(read, source) {
 
 async function inspectPreview(read, source) {
   if (!isPrSource(source)) throw new Error('A PR source SHA and non-main branch are required');
-  if (!previewUrl(source.branch)) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
+  const expectedUrl = previewUrl(source.branch);
+  if (!expectedUrl) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
   const candidates = checks.filter((check) => isProviderCheck(check, source.sha) && check.check_suite?.id);
   for (const check of candidates.sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
@@ -109,10 +110,10 @@ async function inspectPreview(read, source) {
       const statuses = await read(`deployments/${deployment.id}/statuses?per_page=100`);
       const status = statuses[0];
       const evidence = { check, suite, deployment, status };
-      const url = matchPreview(evidence, source);
+      const url = matchEvidence(evidence, source, expectedUrl);
       if (url) return { evidence: { ...evidence, url } };
       if (linksToBuild(check, status)
-        && status.environment_url === previewUrl(source.branch)
+        && status.environment_url === expectedUrl
         && ['failure', 'error'].includes(status.state)) {
         throw new Error(`Preview deployment failed: ${status.state}`);
       }
@@ -122,9 +123,12 @@ async function inspectPreview(read, source) {
   return { waitingFor: 'a matching check' };
 }
 
-export function matchPreview({ check, suite, deployment, status }, source) {
+export function matchPreview(evidence, source) {
   if (!isPrSource(source)) return null;
-  const expectedUrl = previewUrl(source.branch);
+  return matchEvidence(evidence, source, previewUrl(source.branch));
+}
+
+function matchEvidence({ check, suite, deployment, status }, source, expectedUrl) {
   const matches = isProviderCheck(check, source.sha)
     && check.status === 'completed' && check.conclusion === 'success'
     && isSourceSuite(suite, source)
