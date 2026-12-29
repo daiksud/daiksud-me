@@ -367,3 +367,17 @@ test('selects the correct suite when two branches share both the SHA and the ali
   };
   assert.equal((await findPreview(read, { sha, branch })).check.id, current.id);
 });
+
+test('an unrelated error for a different long-branch alias cannot mask the matching deployment', async () => {
+  const longBranch = 'a'.repeat(53);
+  const expected = `https://${'a'.repeat(47)}-abe3-daiksud-me.daiksud-a1f.workers.dev/`;
+  const check = { ...evidence.check, check_suite: { id: 67 } };
+  const read = async (path) => {
+    if (path.includes('/check-runs')) return { check_runs: [check] };
+    if (path.startsWith('check-suites/')) return { ...evidence.suite, head_branch: longBranch };
+    if (path.startsWith('deployments/124/')) return [{ ...evidence.status, state: 'error' }];
+    if (path.startsWith('deployments/123/')) return [{ ...evidence.status, environment_url: expected }];
+    return [{ ...evidence.deployment, id: 124 }, evidence.deployment];
+  };
+  assert.equal((await findPreview(read, { sha, branch: longBranch })).url, expected);
+});
