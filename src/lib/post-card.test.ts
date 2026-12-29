@@ -16,3 +16,11 @@ it('wraps after a closing Japanese quote without indenting the next line', async
     expect(card.equals(expected)).toBe(true);
   }
 });
+
+it('renders markup-like article text literally in both the title and file name', async () => {
+  const card = await renderPostCard('a&b', '型 <T> & "引用"');
+  const otherTitle = await renderPostCard('a&b', '型 & "引用"');
+  const otherSlug = await renderPostCard('ab', '型 <T> & "引用"');
+  expect(card.equals(otherTitle)).toBe(false);
+  expect(card.equals(otherSlug)).toBe(false);
+});
