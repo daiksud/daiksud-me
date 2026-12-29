@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { parseFeed } from './rss.browser.mjs';
 
+const websiteTitles = new Map([
+  ['/', 'daiksud.me'], ['/posts', '記事一覧 | daiksud.me'], ['/tags', 'タグ一覧 | daiksud.me'],
+]);
+
 export async function checkSharedPreview(page, base) {
-  await checkPreview(page, base, '/');
+  for (const path of websiteTitles.keys()) await checkPreview(page, base, path);
   const response = await page.request.get(new URL('/rss.xml', base).href, { maxRedirects: 0 });
   assert.equal(response.status(), 200, 'OG-01 feed for shared article discovery');
   const feed = await parseFeed(page, await response.text());
@@ -47,9 +51,13 @@ async function checkPreview(page, base, path, post) {
       assert.deepEqual(dimensions, ['1200', '630'], 'OG-02 generated image dimensions');
     }
   } else {
-    assert.equal(imagePath, '/og-image.png', 'OG-02 shared home image');
+    assert.equal(meta.title, websiteTitles.get(path), `OG-01 website title ${path}`);
+    assert.equal(imagePath, '/og-image.png', `OG-02 shared brand image ${path}`);
+    assert.equal(meta.mime, 'image/png', `OG-02 brand image type ${path}`);
     assert.equal(meta.alt, '暗い背景のターミナル風ウィンドウに青いカーソルと daiksud.me、つくる。学ぶ。書く。繰り返す。の文字を配置した画像。');
-    assert.deepEqual(dimensions, ['1536', '864'], 'OG-02 home image dimensions');
+    assert.deepEqual(dimensions, ['1536', '864'], `OG-02 brand image dimensions ${path}`);
+    // The home page already checked the bytes of this shared image.
+    if (path !== '/') return;
   }
   const hosted = new URL(base);
   hosted.pathname = imagePath;
