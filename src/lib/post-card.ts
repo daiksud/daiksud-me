@@ -54,19 +54,25 @@ async function label(text: string, size: number, maxHeight: number, wrap = false
   return { input: data, raw: { width, height, channels } };
 }
 
-let brandLabel: ReturnType<typeof label> | undefined;
+async function renderBackground() {
+  const brand = await label(`<span foreground="#c0caf5">${escapeText(site.name)}</span>`, 32, 36);
+  return sharp(frame).composite([
+    { ...brand, left: 1112 - brand.raw.width, top: 80 - Math.round(brand.raw.height / 2) },
+  ]).ensureAlpha().raw().toBuffer();
+}
+
+let background: ReturnType<typeof renderBackground> | undefined;
 
 export async function renderPostCard(slug: string, title: string) {
-  brandLabel ??= label(`<span foreground="#c0caf5">${escapeText(site.name)}</span>`, 32, 36);
-  const brand = await brandLabel;
+  background ??= renderBackground();
+  const pixels = await background;
   const command = await label(
     `<span foreground="#9ece6a">❯</span>  <span foreground="#7dcfff">cat</span>  <span foreground="#a9b1d6">${escapeText(slug)}.md</span>`,
     32, 40,
   );
   const heading = await label(`<span foreground="#edf1ff">${escapeText(wrapTitle(title))}</span>`, 64, 300, true);
   const top = Math.round(355 - (command.raw.height + 42 + heading.raw.height) / 2);
-  return sharp(frame).composite([
-    { ...brand, left: 1112 - brand.raw.width, top: 80 - Math.round(brand.raw.height / 2) },
+  return sharp(pixels, { raw: { ...cardSize, channels: 4 } }).composite([
     { ...command, left: 88, top },
     { ...heading, left: 88, top: top + command.raw.height + 42 },
   ]).png().toBuffer();
