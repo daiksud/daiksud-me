@@ -38,3 +38,12 @@ it('identifies both the article and the unsupported format in a build failure', 
   const ogImage = { src: '/diagram.svg', format: 'svg', width: 800, height: 600 } as const;
   await expect(getOpenGraphImage(post({ ogImage }))).rejects.toThrow(/field-notes.*svg/);
 });
+
+it('identifies the article when the claimed PNG cannot be decoded', async () => {
+  const ogImage = {
+    src: '/cover.png', format: 'png', width: 640, height: 480, fsPath: 'package.json',
+  } as const;
+  await expect(getOpenGraphImage(post({ ogImage }))).rejects.toMatchObject({
+    message: expect.stringContaining('field-notes'), cause: expect.any(Error),
+  });
+});

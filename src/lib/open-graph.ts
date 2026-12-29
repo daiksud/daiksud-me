@@ -25,8 +25,13 @@ export async function getOpenGraphImage(post?: CollectionEntry<'posts'>) {
   }
   // Astro reads PNG dimensions before EXIF rotation. Keep the original file and
   // report the size browsers display, using the local path on imported assets.
-  const size = format === 'png' && 'fsPath' in ogImage && typeof ogImage.fsPath === 'string'
-    ? (await sharp(ogImage.fsPath).metadata()).autoOrient
-    : { width, height };
+  let size = { width, height };
+  if (format === 'png' && 'fsPath' in ogImage && typeof ogImage.fsPath === 'string') {
+    try {
+      size = (await sharp(ogImage.fsPath).metadata()).autoOrient;
+    } catch (cause) {
+      throw new Error(`Cannot read ogImage for "${post.id}".`, { cause });
+    }
+  }
   return { src, type: `image/${format === 'jpg' ? 'jpeg' : format}`, ...size, alt: ogImageAlt ?? title };
 }
