@@ -42,14 +42,16 @@ function wrapTitle(title: string) {
   ).join('');
 }
 
-function label(text: string, size: number, height: number, wrap = false) {
-  return sharp({
+async function label(text: string, size: number, maxHeight: number, wrap = false) {
+  const { data, info } = await sharp({
     text: {
       text, fontfile, font: `Zen Kaku Gothic New Black ${size}`, rgba: true,
       width: 1024, wrap: wrap ? 'word-char' : 'none', spacing: 16,
     },
-  }).resize({ width: 1024, height, fit: 'inside', withoutEnlargement: true })
-    .png().toBuffer({ resolveWithObject: true });
+  }).resize({ width: 1024, height: maxHeight, fit: 'inside', withoutEnlargement: true })
+    .raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  return { input: data, raw: { width, height, channels } };
 }
 
 let brandLabel: ReturnType<typeof label> | undefined;
@@ -62,10 +64,10 @@ export async function renderPostCard(slug: string, title: string) {
     32, 40,
   );
   const heading = await label(`<span foreground="#edf1ff">${escapeText(wrapTitle(title))}</span>`, 64, 300, true);
-  const top = Math.round(355 - (command.info.height + 42 + heading.info.height) / 2);
+  const top = Math.round(355 - (command.raw.height + 42 + heading.raw.height) / 2);
   return sharp(frame).composite([
-    { input: brand.data, left: 1112 - brand.info.width, top: 80 - Math.round(brand.info.height / 2) },
-    { input: command.data, left: 88, top },
-    { input: heading.data, left: 88, top: top + command.info.height + 42 },
+    { ...brand, left: 1112 - brand.raw.width, top: 80 - Math.round(brand.raw.height / 2) },
+    { ...command, left: 88, top },
+    { ...heading, left: 88, top: top + command.raw.height + 42 },
   ]).png().toBuffer();
 }
