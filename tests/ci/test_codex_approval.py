@@ -203,8 +203,10 @@ class ApprovalWorkflowTests(unittest.TestCase):
         for latest, expected in [(summary(identifier=20), True), (summary(security="Running", identifier=20), False)]:
             with self.subTest(expected=expected):
                 data = fixture()
-                data["comments"] = [latest, summary(identifier=5)]
-                (self.approved if expected else self.withheld)(execute(data))
+                older = summary(identifier=5, code="Running" if expected else "Completed")
+                for comments in ([latest, older], [older, latest, dict(older, id=6)]):
+                    data["comments"] = comments
+                    (self.approved if expected else self.withheld)(execute(data))
 
     def test_non_codex_newer_summary_is_ignored(self):
         data = fixture()
