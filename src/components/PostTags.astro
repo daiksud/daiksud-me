@@ -28,7 +28,11 @@ const { tags, class: className } = Astro.props;
     gap: 0.5rem;
     margin-top: 1rem;
 
+    li { min-width: 0; }
+
     .post-tag {
+      max-width: 100%;
+      overflow-wrap: anywhere;
       display: inline-block;
       border: 1px solid var(--tone);
       border-radius: 4px;
