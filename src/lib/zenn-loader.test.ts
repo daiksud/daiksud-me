@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -27,4 +27,13 @@ it('removes articles on the next load after retraction or deletion', async () =>
   await writeFile(withdrawn, '---\npublished: false\n---\n');
   await rm(deleted);
   expect(await loadZennArticles()).toEqual([]);
+});
+
+it('only includes Markdown files directly inside the articles directory', async () => {
+  const nested = join(directory, 'archive.md');
+  await mkdir(nested);
+  await writeFile(join(nested, 'old-post.md'), article);
+  await writeFile(join(directory, 'template.txt'), article);
+  await writeFile(join(directory, 'current-post.md'), article);
+  expect((await loadZennArticles()).map(({ id }) => id)).toEqual(['current-post']);
 });
