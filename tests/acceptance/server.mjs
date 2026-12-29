@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 
 const mediaTypes = {
-  '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.xml': 'application/rss+xml',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.xml': 'application/rss+xml; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.gif': 'image/gif',
 };
 
@@ -30,7 +30,7 @@ export async function serveBuild(directory = 'dist') {
     } catch {
       try {
         const body = await readFile(resolve(root, '404.html'));
-        response.writeHead(404, { 'Content-Type': 'text/html' }).end(body);
+        response.writeHead(404, { 'Content-Type': mediaTypes['.html'] }).end(body);
       } catch {
         response.writeHead(404).end();
       }
