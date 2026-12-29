@@ -381,3 +381,18 @@ test('an unrelated error for a different long-branch alias cannot mask the match
   };
   assert.equal((await findPreview(read, { sha, branch: longBranch })).url, expected);
 });
+
+test('sees a suite correction on a later poll despite repeated attempts for that suite', async () => {
+  const check = { ...evidence.check, check_suite: { id: 67 } };
+  let elapsed = 0;
+  const read = async (path) => {
+    if (path.includes('/check-runs')) return { check_runs: [{ ...check, id: 1 }, { ...check, id: 2 }] };
+    if (path.startsWith('check-suites/')) return elapsed ? evidence.suite : { ...evidence.suite, head_branch: null };
+    if (path.includes('/statuses')) return [evidence.status];
+    return [evidence.deployment];
+  };
+  const result = await waitForPreview(read, { sha, branch }, {
+    timeoutMs: 10, intervalMs: 5, now: () => elapsed, pause: async (ms) => { elapsed += ms; },
+  });
+  assert.equal(result.check.id, 2);
+});
