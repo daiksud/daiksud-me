@@ -175,6 +175,8 @@ it('OG-01 describes each static page with production Open Graph metadata', async
         const document = new DOMParser().parseFromString(html, 'text/html');
         return {
           canonical: [...document.head.querySelectorAll('link[rel="canonical"]')].map((link) => link.getAttribute('href')),
+          author: document.head.querySelector('meta[name="author"]')?.content,
+          profile: document.head.querySelector('link[rel="author"]')?.getAttribute('href'),
           language: document.documentElement.lang,
           title: document.title,
           description: document.querySelector('meta[name="description"]').content,
@@ -193,6 +195,8 @@ it('OG-01 describes each static page with production Open Graph metadata', async
       const metadata = parsed.metadata.filter(([name]) => expected.some(([property]) => property === name));
       expect(metadata.sort()).toEqual(expected.sort());
       expect(parsed.canonical).toEqual([`https://daiksud.me${path}`]);
+      expect(parsed.author).toBe(type === 'article' ? 'daiksud' : undefined);
+      expect(parsed.profile).toBe(type === 'article' ? 'https://daiksud.me/profile' : undefined);
       expect(parsed.language).toBe('ja');
       expect(parsed.title).toBe(expectedTitle);
       expect(parsed.description).toBe(expectedDescription);
