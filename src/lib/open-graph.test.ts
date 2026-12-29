@@ -1,0 +1,27 @@
+import type { CollectionEntry } from 'astro:content';
+import { expect, it } from 'vitest';
+import { getOpenGraphImage } from './open-graph';
+
+type Post = CollectionEntry<'posts'>;
+
+function post(data: Partial<Post['data']> = {}): Post {
+  return {
+    id: 'field-notes',
+    collection: 'posts',
+    data: { title: '観察記録', description: '夏の植物', publishedAt: new Date('2026-07-01'), tags: [], ...data },
+  };
+}
+
+it.each([
+  ['jpg', 'image/jpeg'],
+  ['jpeg', 'image/jpeg'],
+  ['png', 'image/png'],
+  ['webp', 'image/webp'],
+  ['gif', 'image/gif'],
+] as const)('reports the original %s image with a matching MIME type', async (format, type) => {
+  const src = `/_astro/cover.${format}`;
+  const ogImage = { src, format, width: 640, height: 360 };
+  expect(await getOpenGraphImage(post({ ogImage, ogImageAlt: 'ひまわり' }))).toEqual({
+    src, type, width: 640, height: 360, alt: 'ひまわり',
+  });
+});
