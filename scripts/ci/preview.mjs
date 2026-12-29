@@ -48,14 +48,16 @@ export async function waitForPreview(read, source, {
   timeoutMs = 600_000, intervalMs = 10_000, now = Date.now, pause = delay,
 } = {}) {
   const started = now();
+  let waitingFor;
   do {
-    const evidence = await findPreview(read, source);
-    if (evidence) return evidence;
+    const result = await inspectPreview(read, source);
+    if (result.evidence) return result.evidence;
+    waitingFor = result.waitingFor;
     const remaining = timeoutMs - (now() - started);
     if (remaining <= 0) break;
     await pause(Math.min(intervalMs, remaining));
   } while (now() - started < timeoutMs);
-  throw new Error('Preview readiness timed out without matching successful evidence');
+  throw new Error(`Preview readiness timed out waiting for ${waitingFor}`);
 }
 
 function linksToBuild(check, status) {
@@ -69,6 +71,10 @@ function isPrSource({ sha, branch }) {
 }
 
 export async function findPreview(read, source) {
+  return (await inspectPreview(read, source)).evidence ?? null;
+}
+
+async function inspectPreview(read, source) {
   if (!isPrSource(source)) throw new Error('A PR source SHA and non-main branch are required');
   if (!previewUrl(source.branch)) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
@@ -79,26 +85,28 @@ export async function findPreview(read, source) {
     const suite = await read(`check-suites/${check.check_suite.id}`);
     if (suite?.repository?.full_name !== 'daiksud/daiksud-me'
       || suite.head_sha !== source.sha || suite.head_branch !== source.branch) continue;
-    if (check.status !== 'completed') return null;
+    if (check.status !== 'completed') return { waitingFor: 'build completion' };
     if (check.conclusion !== 'success') throw new Error(`Preview provider failed: ${check.conclusion}`);
     const deployments = await read(`deployments?sha=${source.sha}&environment=preview&per_page=100`);
+    let waitingFor = 'a preview deployment';
     for (const deployment of deployments) {
       if (deployment.sha !== source.sha || deployment.environment !== 'preview'
         || deployment.production_environment !== false) continue;
+      waitingFor = 'a matching successful deployment status';
       const statuses = await read(`deployments/${deployment.id}/statuses?per_page=100`);
       const status = statuses[0];
       const evidence = { check, suite, deployment, status };
       const url = matchPreview(evidence, source);
-      if (url) return { ...evidence, url };
+      if (url) return { evidence: { ...evidence, url } };
       if (linksToBuild(check, status)
         && status.environment_url === previewUrl(source.branch)
         && ['failure', 'error'].includes(status.state)) {
         throw new Error(`Preview deployment failed: ${status.state}`);
       }
     }
-    return null;
+    return { waitingFor };
   }
-  return null;
+  return { waitingFor: 'a matching check' };
 }
 
 export function matchPreview({ check, suite, deployment, status }, { sha, branch }) {
