@@ -28,6 +28,7 @@ export async function checkEmptyContent(page, base) {
     if (path === '/posts') {
       assert.ok(await main.getByRole('heading', { name: '記事はまだありません。', exact: true }).isVisible(), 'Posts explains the empty collection');
     } else if (path === '/tags') {
+      assert.ok(await main.getByText('タグの付いた記事はまだありません。', { exact: true }).isVisible());
       assert.equal(await main.getByRole('heading', { name: /^#/ }).count(), 0, 'Tag index omits unused catalog groups');
       assert.equal(await main.getByRole('link', { name: /^#/ }).count(), 0, 'Tag index has no unused tag links');
     }
