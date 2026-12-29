@@ -352,3 +352,18 @@ test('a timeout reports the last missing piece of Preview evidence', async () =>
     await assert.rejects(waitForPreview(read, { sha, branch }, { timeoutMs: 0 }), reason);
   }
 });
+
+test('selects the correct suite when two branches share both the SHA and the alias', async () => {
+  const otherBranch = branch.replace('/', '-');
+  assert.equal(previewUrl(otherBranch), url);
+  const current = { ...evidence.check, id: 10, check_suite: { id: 67 } };
+  const other = { ...evidence.check, id: 11, check_suite: { id: 68 }, conclusion: 'failure' };
+  const read = async (path) => {
+    if (path.includes('/check-runs')) return { check_runs: [other, current] };
+    if (path === 'check-suites/68') return { ...evidence.suite, head_branch: otherBranch };
+    if (path === 'check-suites/67') return evidence.suite;
+    if (path.includes('/statuses')) return [evidence.status];
+    return [evidence.deployment];
+  };
+  assert.equal((await findPreview(read, { sha, branch })).check.id, current.id);
+});

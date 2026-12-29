@@ -70,6 +70,23 @@ function isPrSource({ sha, branch }) {
     && typeof branch === 'string' && branch !== '' && branch !== 'main';
 }
 
+function isProviderCheck(check, sha) {
+  return check?.head_sha === sha
+    && check.app?.id === 85455
+    && check.app.slug === 'cloudflare-workers-and-pages'
+    && check.name === 'Workers Builds: daiksud-me';
+}
+
+function isSourceSuite(suite, { sha, branch }) {
+  return suite?.repository?.full_name === 'daiksud/daiksud-me'
+    && suite.head_sha === sha && suite.head_branch === branch;
+}
+
+function isPreviewDeployment(deployment, sha) {
+  return deployment?.sha === sha && deployment.environment === 'preview'
+    && deployment.production_environment === false;
+}
+
 export async function findPreview(read, source) {
   return (await inspectPreview(read, source)).evidence ?? null;
 }
@@ -78,20 +95,16 @@ async function inspectPreview(read, source) {
   if (!isPrSource(source)) throw new Error('A PR source SHA and non-main branch are required');
   if (!previewUrl(source.branch)) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
-  for (const check of checks.toSorted((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
-    if (check.head_sha !== source.sha || check.app?.id !== 85455
-      || check.app?.slug !== 'cloudflare-workers-and-pages'
-      || check.name !== 'Workers Builds: daiksud-me' || !check.check_suite?.id) continue;
+  const candidates = checks.filter((check) => isProviderCheck(check, source.sha) && check.check_suite?.id);
+  for (const check of candidates.sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
     const suite = await read(`check-suites/${check.check_suite.id}`);
-    if (suite?.repository?.full_name !== 'daiksud/daiksud-me'
-      || suite.head_sha !== source.sha || suite.head_branch !== source.branch) continue;
+    if (!isSourceSuite(suite, source)) continue;
     if (check.status !== 'completed') return { waitingFor: 'build completion' };
     if (check.conclusion !== 'success') throw new Error(`Preview provider failed: ${check.conclusion}`);
     const deployments = await read(`deployments?sha=${source.sha}&environment=preview&per_page=100`);
     let waitingFor = 'a preview deployment';
     for (const deployment of deployments) {
-      if (deployment.sha !== source.sha || deployment.environment !== 'preview'
-        || deployment.production_environment !== false) continue;
+      if (!isPreviewDeployment(deployment, source.sha)) continue;
       waitingFor = 'a matching successful deployment status';
       const statuses = await read(`deployments/${deployment.id}/statuses?per_page=100`);
       const status = statuses[0];
@@ -109,18 +122,13 @@ async function inspectPreview(read, source) {
   return { waitingFor: 'a matching check' };
 }
 
-export function matchPreview({ check, suite, deployment, status }, { sha, branch }) {
-  if (!isPrSource({ sha, branch })) return null;
-  const expectedUrl = previewUrl(branch);
-  const matches = check?.head_sha === sha
-    && check?.app?.id === 85455
-    && check?.app?.slug === 'cloudflare-workers-and-pages'
-    && check?.name === 'Workers Builds: daiksud-me'
-    && check?.status === 'completed' && check?.conclusion === 'success'
-    && suite?.repository?.full_name === 'daiksud/daiksud-me'
-    && suite?.head_sha === sha && suite?.head_branch === branch
-    && deployment?.sha === sha && deployment?.environment === 'preview'
-    && deployment?.production_environment === false
+export function matchPreview({ check, suite, deployment, status }, source) {
+  if (!isPrSource(source)) return null;
+  const expectedUrl = previewUrl(source.branch);
+  const matches = isProviderCheck(check, source.sha)
+    && check.status === 'completed' && check.conclusion === 'success'
+    && isSourceSuite(suite, source)
+    && isPreviewDeployment(deployment, source.sha)
     && status?.state === 'success'
     && linksToBuild(check, status)
     && status?.environment_url === expectedUrl;
