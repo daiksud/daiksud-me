@@ -45,4 +45,13 @@ describe('indexPostTags', () => {
     const { tagGroups } = indexPostTags(posts, tagDefinitions);
     expect(tagGroups[0].posts.map(({ collection }) => collection)).toEqual(['zenn', 'posts']);
   });
+
+  it('keeps untagged articles in the post list without inflating any group', () => {
+    const untagged = { id: 'untagged', data: { tags: [] } };
+    const tagged = { id: 'tagged', data: { tags: ['astro'] } };
+    const { taggedPosts, tagGroups } = indexPostTags([untagged, tagged], tagDefinitions);
+    expect(taggedPosts.map(({ post }) => post.id)).toEqual(['untagged', 'tagged']);
+    expect(taggedPosts[0].tags).toEqual([]);
+    expect(tagGroups.map(({ posts }) => posts)).toEqual([[tagged]]);
+  });
 });
