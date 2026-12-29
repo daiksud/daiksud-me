@@ -32,7 +32,10 @@ const words = new Intl.Segmenter('ja', { granularity: 'word' });
 const graphemes = new Intl.Segmenter('ja', { granularity: 'grapheme' });
 
 function wrapTitle(title: string) {
-  const lines = title.replace(/。(?=.)/g, '。\n').replace(/\s+(?=[〜～])/g, '\n');
+  const lines = title
+    .replace(/。([」』）】”’]*)[ \t　]*(?:\r?\n)?/g, '。$1\n')
+    .trimEnd()
+    .replace(/\s+(?=[〜～])/g, '\n');
   // Keep words together without separating kana from their combining marks.
   return Array.from(words.segment(lines), ({ segment, isWordLike }) =>
     isWordLike ? Array.from(graphemes.segment(segment), (part) => part.segment).join('\u2060') : segment,
