@@ -304,3 +304,11 @@ test('rejects a check suite returned for a different check suite ID', async () =
   const execute = async () => ({ stdout: JSON.stringify([{ ...evidence.suite, id: 68 }]) });
   await assert.rejects(readGithub('check-suites/67', execute), /Unexpected GitHub API response/);
 });
+
+test('validates the PR source before using it for a Preview lookup', async () => {
+  const unavailable = async () => { throw new Error('GitHub API unavailable'); };
+  for (const source of [{ sha: 'abc', branch }, { sha: [sha], branch }, { sha, branch: 'main' }, { sha }]) {
+    await assert.rejects(findPreview(unavailable, source), /A PR source SHA and non-main branch are required/);
+  }
+  await assert.rejects(findPreview(unavailable, { sha, branch: '123' }), /cannot produce a Cloudflare Preview alias/);
+});

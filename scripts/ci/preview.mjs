@@ -56,7 +56,14 @@ function linksToBuild(check, status) {
   return typeof url === 'string' && url.trim() !== '' && status?.log_url === url;
 }
 
+function isPrSource({ sha, branch }) {
+  return typeof sha === 'string' && /^[0-9a-f]{40}$/.test(sha)
+    && typeof branch === 'string' && branch !== '' && branch !== 'main';
+}
+
 export async function findPreview(read, source) {
+  if (!isPrSource(source)) throw new Error('A PR source SHA and non-main branch are required');
+  if (!previewUrl(source.branch)) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
   for (const check of checks.toSorted((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
     if (check.head_sha !== source.sha || check.app?.id !== 85455
@@ -88,10 +95,9 @@ export async function findPreview(read, source) {
 }
 
 export function matchPreview({ check, suite, deployment, status }, { sha, branch }) {
-  if (typeof branch !== 'string' || !branch || !/^[0-9a-f]{40}$/.test(sha ?? '')) return null;
+  if (!isPrSource({ sha, branch })) return null;
   const expectedUrl = previewUrl(branch);
-  const matches = branch && branch !== 'main'
-    && check?.head_sha === sha
+  const matches = check?.head_sha === sha
     && check?.app?.id === 85455
     && check?.app?.slug === 'cloudflare-workers-and-pages'
     && check?.name === 'Workers Builds: daiksud-me'
@@ -109,10 +115,6 @@ export function matchPreview({ check, suite, deployment, status }, { sha, branch
 if (import.meta.main) {
   try {
     const [sha, branch] = process.argv.slice(2);
-    if (!/^[0-9a-f]{40}$/.test(sha ?? '') || !branch || branch === 'main') {
-      throw new Error('A PR source SHA and non-main branch are required');
-    }
-    if (!previewUrl(branch)) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
     const started = Date.now();
     const result = await waitForPreview(readGithub, { sha, branch });
     console.log(JSON.stringify({
