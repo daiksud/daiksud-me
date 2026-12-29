@@ -114,11 +114,14 @@ const description = 'タグごとに新しい記事から探せます。';
   }
 
   .tag-group-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 1rem;
     line-height: 1.4;
 
     a {
       display: inline-block;
+      max-width: 100%;
       color: var(--tone);
       border: 1px solid var(--tone);
       border-radius: 4px;
