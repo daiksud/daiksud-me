@@ -154,7 +154,7 @@ describe('root article route collisions', () => {
 it('OG-01 describes each static page with production Open Graph metadata', async () => {
   const projectDir = await prepareProject();
   const postPath = join(projectDir, 'src/content/posts/fixture-post.md');
-  const title = '日本語 & <記事> "引用"';
+  const title = '日本語 & <記事> "引用" </script>';
   const description = '要約 & <説明> "引用"';
   await writeFile(postPath, (await readFile(postPath, 'utf8'))
     .replace(/^title:.*$/m, `title: ${JSON.stringify(title)}`)
@@ -175,6 +175,8 @@ it('OG-01 describes each static page with production Open Graph metadata', async
         const document = new DOMParser().parseFromString(html, 'text/html');
         return {
           canonical: [...document.head.querySelectorAll('link[rel="canonical"]')].map((link) => link.getAttribute('href')),
+          structured: [...document.head.querySelectorAll('script[type="application/ld+json"]')]
+            .map((node) => JSON.parse(node.textContent)),
           author: document.head.querySelector('meta[name="author"]')?.content,
           profile: document.head.querySelector('link[rel="author"]')?.getAttribute('href'),
           language: document.documentElement.lang,
@@ -195,6 +197,17 @@ it('OG-01 describes each static page with production Open Graph metadata', async
       const metadata = parsed.metadata.filter(([name]) => expected.some(([property]) => property === name));
       expect(metadata.sort()).toEqual(expected.sort());
       expect(parsed.canonical).toEqual([`https://daiksud.me${path}`]);
+      if (type === 'article') {
+        expect(parsed.structured).toHaveLength(1);
+        expect(parsed.structured[0]).toMatchObject({
+          '@type': 'BlogPosting', headline: expectedTitle.replace(' | daiksud.me', ''),
+          url: 'https://daiksud.me' + path, description: expectedDescription,
+          author: { name: 'daiksud', url: 'https://daiksud.me/profile' },
+          image: Object.fromEntries(parsed.metadata)['og:image'],
+        });
+      } else {
+        expect(parsed.structured).toEqual([]);
+      }
       expect(parsed.author).toBe(type === 'article' ? 'daiksud' : undefined);
       expect(parsed.profile).toBe(type === 'article' ? 'https://daiksud.me/profile' : undefined);
       expect(parsed.language).toBe('ja');
