@@ -48,7 +48,7 @@ const homeSections = [
 
     <Pane id="about" class="about-pane" title="自己紹介" headingId="about-heading" tabindex={-1}>
       <div class="profile-top">
-        <img class="avatar" src={profile.avatarUrl} alt="daiksudのGitHubアバター" width="160" height="160" decoding="async" referrerpolicy="no-referrer" />
+        <img class="avatar" src={profile.avatarUrl} alt="daiksudのGitHubアバター" width="160" height="160" loading="lazy" fetchpriority="low" decoding="async" referrerpolicy="no-referrer" />
         <div>
           <h3>{profile.name}</h3>
           <p class="profile-role">{profile.role}</p>
@@ -158,8 +158,9 @@ const homeSections = [
   }
 
   .profile-top {
+    --avatar-size: 80px;
     display: grid;
-    grid-template-columns: 80px minmax(0, 1fr);
+    grid-template-columns: var(--avatar-size) minmax(0, 1fr);
     align-items: center;
     gap: 1rem;
     margin-top: 1rem;
@@ -175,8 +176,8 @@ const homeSections = [
   .avatar {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+    height: var(--avatar-size);
+    font-size: 0.75rem;
     object-fit: cover;
     border: 1px solid var(--border);
     border-radius: 3px;

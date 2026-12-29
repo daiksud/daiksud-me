@@ -28,6 +28,10 @@ export async function checkHomeGeometry(page, width) {
       return range.getClientRects().length;
     }), 1, 'NAV-04 desktop tagline fits on one line');
   }
+  const avatar = page.getByRole('img', { name: 'daiksudのGitHubアバター' });
+  assert.equal(await avatar.getAttribute('loading'), 'lazy', 'Defer offscreen profile requests');
+  assert.ok(await avatar.evaluate((img) => img.width > 0 && img.width === img.height),
+    'Reserve a square for the profile image before it loads');
   const names = ['ようこそ', '最新の記事', '自己紹介', '作ったもの'];
   const boxes = {};
   for (const name of names) {
