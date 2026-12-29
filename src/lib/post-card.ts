@@ -75,5 +75,5 @@ export async function renderPostCard(slug: string, title: string) {
   return sharp(pixels, { raw: { ...cardSize, channels: 4 } }).composite([
     { ...command, left: 88, top },
     { ...heading, left: 88, top: top + command.raw.height + 42 },
-  ]).png().toBuffer();
+  ]).png({ compressionLevel: 7 }).toBuffer();
 }
