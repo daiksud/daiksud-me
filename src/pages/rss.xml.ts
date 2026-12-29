@@ -13,7 +13,8 @@ export async function GET(context: APIContext) {
     trailingSlash: false,
     xmlns: { atom: 'http://www.w3.org/2005/Atom' },
     customData: `<language>ja</language><atom:link href="${new URL('/rss.xml', context.site)}" rel="self" type="application/rss+xml" />`,
-    items: posts.map(({ post }) => ({
+    items: posts.map(({ post, tags }) => ({
+      categories: [...new Set(tags.map(({ slug }) => slug))],
       title: post.data.title,
       description: post.data.description,
       pubDate: post.data.publishedAt,
