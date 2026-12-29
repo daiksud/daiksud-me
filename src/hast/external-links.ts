@@ -15,7 +15,7 @@ export const hastExternalLinks = defineHastPlugin({
       const rel = node.properties.rel;
       const tokens = new Set<string>(
         Array.isArray(rel)
-          ? rel.filter((token): token is string => typeof token === 'string')
+          ? rel.filter((token): token is string => typeof token === 'string' && !/^(?:no)?opener$/i.test(token))
           : [],
       );
       tokens.add('noopener');
