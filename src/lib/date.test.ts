@@ -21,4 +21,13 @@ describe('date formatting', () => {
     expect(formatDate(date)).toBe('2026年9月30日');
     expect(formatIsoDate(date)).toBe('2026-09-30');
   });
+
+  it.each([
+    ['2026-12-31T14:59:59.999Z', '2026年12月31日', '2026-12-31'],
+    ['2026-12-31T15:00:00.000Z', '2027年1月1日', '2027-01-01'],
+  ])('rolls over the year at Tokyo midnight (%s)', (instant, visible, iso) => {
+    const date = new Date(instant);
+    expect(formatDate(date)).toBe(visible);
+    expect(formatIsoDate(date)).toBe(iso);
+  });
 });
