@@ -262,3 +262,15 @@ test('a missing build log cannot associate a deployment success or failure with 
     assert.equal(await findPreview(read, { sha, branch }), null);
   }
 });
+
+test('does not resume polling after the readiness deadline', async () => {
+  let elapsed = 0;
+  const read = async () => {
+    if (elapsed >= 12) throw new Error('GitHub API called after the deadline');
+    return { check_runs: [] };
+  };
+  await assert.rejects(waitForPreview(read, { sha, branch }, {
+    timeoutMs: 12, intervalMs: 10, now: () => elapsed, pause: async (ms) => { elapsed += ms; },
+  }), /Preview readiness timed out/);
+  assert.equal(elapsed, 12);
+});
