@@ -25,3 +25,11 @@ it.each([
     src, type, width: 640, height: 360, alt: 'ひまわり',
   });
 });
+
+it('uses the title whenever the corresponding custom image or its description is missing', async () => {
+  const ogImage = { src: '/leaf.webp', format: 'webp', width: 400, height: 300 } as const;
+  expect(await getOpenGraphImage(post({ ogImage }))).toMatchObject({ src: '/leaf.webp', alt: '観察記録' });
+  expect(await getOpenGraphImage(post({ ogImageAlt: '削除した写真' }))).toMatchObject({
+    src: '/og/field-notes.png', alt: '観察記録',
+  });
+});
