@@ -424,6 +424,20 @@ class ApprovalWorkflowTests(unittest.TestCase):
         data["reviews"][0]["state"] = "DISMISSED"
         self.withheld(execute(data))
 
+    def test_dismissal_during_thumbs_up_wait_cannot_be_undone(self):
+        data = fixture()
+        data["reactions"] = []
+
+        def change(endpoint, count, data):
+            if endpoint.endswith("/reactions") and count == 2:
+                data["reviews"] = [approval(state="DISMISSED")]
+                data["reactions"] = fixture()["reactions"]
+
+        result = execute(data, mutate=change)
+        self.withheld(result)
+        self.assertEqual(result["sleeps"], [30])
+        self.assertIn("DISMISSED", result["summary"])
+
     def test_existing_approved_or_dismissed_reviews_block_without_body_markers(self):
         for state in ("APPROVED", "DISMISSED"):
             with self.subTest(state=state):
