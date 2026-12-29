@@ -38,7 +38,7 @@ const description = 'タグごとに新しい記事から探せます。';
       {tagGroups.length === 0 && <p class="tags-empty">タグの付いた記事はまだありません。</p>}
       <ul class="tags-index-list">
         {tagGroups.map(({ tag, posts }) => (
-          <li id={`tag-${tag.slug}`} class="tag-group" data-tone={tag.tone}>
+          <li id={`tag-${tag.slug}`} tabindex="-1" class="tag-group" data-tone={tag.tone}>
             <header class="tag-group-heading">
               <h2 class="tag-group-title" lang="en">
                 <a href={`#tag-${tag.slug}`}>#{tag.slug}</a>
