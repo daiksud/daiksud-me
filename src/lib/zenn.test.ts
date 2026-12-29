@@ -102,4 +102,10 @@ describe('Zenn articles', () => {
     const body = 'https://example.com\n\nhttps://example.com/docs を参照してください。';
     expect(read('published_at: 2026-01-01', body)?.description).toBe('https://example.com/docs を参照してください。');
   });
+
+  it.each(['か\u3099', '👩‍💻', '🇯🇵'])('keeps the final visible character %s intact at the excerpt limit', (last) => {
+    const text = 'あ'.repeat(99) + last;
+    expect(read('published_at: 2026-01-01', text)?.description).toBe(text);
+    expect(read('published_at: 2026-01-01', text + '続き')?.description).toBe(text + '…');
+  });
 });
