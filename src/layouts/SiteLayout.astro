@@ -87,14 +87,16 @@ const isActiveNavigationItem = (href: string) =>
           ><Icon name={item.icon} /><span>{item.label}</span></a>
         ))}
       </nav>
-      <nav class="sidebar-tags" aria-label="タグ一覧">
-        <p class="eyebrow"><span aria-hidden="true">// </span>タグ一覧</p>
-        <ul lang="en">
-          {siteTags.map((tag) => (
-            <li><a href={`/tags#tag-${tag.slug}`} data-tone={tag.tone}><span class="tag-dot" aria-hidden="true"></span>#{tag.slug}</a></li>
-          ))}
-        </ul>
-      </nav>
+      {siteTags.length > 0 && (
+        <nav class="sidebar-tags" aria-label="タグ一覧">
+          <p class="eyebrow"><span aria-hidden="true">// </span>タグ一覧</p>
+          <ul lang="en">
+            {siteTags.map((tag) => (
+              <li><a href={`/tags#tag-${tag.slug}`} data-tone={tag.tone}><span class="tag-dot" aria-hidden="true"></span>#{tag.slug}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
       <p class="sidebar-note">技術と創造性、よりよい明日について綴る個人ブログ。</p>
     </Pane>
 

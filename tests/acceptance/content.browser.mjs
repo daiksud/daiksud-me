@@ -23,8 +23,8 @@ export async function checkEmptyContent(page, base) {
   assert.equal(await latest.getByRole('link', { name: 'もっと読む', exact: true }).count(), 0, 'No more posts to read');
   for (const path of ['/', '/posts', '/tags']) {
     assert.equal((await page.goto(new URL(path, base).href)).status(), 200, 'Empty collection pages are available');
-    assert.equal(await page.getByRole('navigation', { name: 'タグ一覧', exact: true }).getByRole('link').count(), 0,
-      'Sidebar omits unused catalog tags');
+    assert.equal(await page.getByRole('navigation', { name: 'タグ一覧', exact: true }).count(), 0,
+      'Sidebar omits an empty navigation landmark');
     if (path === '/posts') {
       assert.ok(await main.getByRole('heading', { name: '記事はまだありません。', exact: true }).isVisible(), 'Posts explains the empty collection');
     } else if (path === '/tags') {
