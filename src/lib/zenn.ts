@@ -56,6 +56,8 @@ function plainText(node: MdastNode, lines: string[]): string {
   return 'children' in node ? node.children.map((child) => plainText(child, lines)).join('') : '';
 }
 
+const graphemes = new Intl.Segmenter('ja', { granularity: 'grapheme' });
+
 function excerpt(nodes: MdastNode[], markdown: string) {
   const lines = markdown.split(/\r\n?|\n/);
   const text = nodes.filter((node) => node.type === 'paragraph')
@@ -63,8 +65,12 @@ function excerpt(nodes: MdastNode[], markdown: string) {
     .replace(/^[:]{3,}.*$/gm, '')
     .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
     .replace(/\s+/g, ' ').trim();
-  const characters = Array.from(text);
-  return characters.length > 100 ? characters.slice(0, 100).join('').trimEnd() + '…' : text;
+  let length = 0;
+  for (const { index } of graphemes.segment(text)) {
+    if (length === 100) return text.slice(0, index).trimEnd() + '…';
+    length++;
+  }
+  return text;
 }
 
 export function parseZennArticle(filename: string, markdown: string, now: Date) {
