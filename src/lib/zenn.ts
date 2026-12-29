@@ -78,7 +78,8 @@ export function parseZennArticle(filename: string, markdown: string, now: Date) 
     const [header, ...body] = markdownToMdast(markdown).children;
     if (header?.type !== 'yaml') throw new Error('Missing YAML front matter');
     const metadata = parse(header.value);
-    if (!z.boolean().parse(metadata?.published)) return;
+    if (typeof metadata?.published !== 'boolean') throw new Error('published must be true or false');
+    if (!metadata.published) return;
     const data = publishedArticle.parse(metadata);
     const publishedAt = publicationDate(data.published_at);
     if (publishedAt > now) return;
