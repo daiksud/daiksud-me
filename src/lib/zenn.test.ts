@@ -48,4 +48,9 @@ describe('Zenn articles', () => {
     const text = 'あ'.repeat(99) + '📚';
     expect(read('published_at: 2026-01-01', text + '続き')?.description).toBe(text + '…');
   });
+
+  it('keeps the body between Zenn directives separated by hard line breaks', () => {
+    const body = ['導入', ':::message', '注意書き', ':::'].join('  \n');
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('導入 注意書き');
+  });
 });

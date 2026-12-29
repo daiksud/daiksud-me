@@ -29,7 +29,7 @@ function publicationDate(value: string | undefined) {
 
 function plainText(node: MdastNode): string {
   if (node.type === 'text' || node.type === 'inlineCode') return node.value;
-  if (node.type === 'break') return ' ';
+  if (node.type === 'break') return '\n';
   return 'children' in node ? node.children.map(plainText).join('') : '';
 }
 
