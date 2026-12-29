@@ -36,7 +36,8 @@ function plainText(node: MdastNode): string {
 function excerpt(nodes: MdastNode[]) {
   const text = nodes.filter((node) => node.type === 'paragraph')
     .map(plainText).join('\n')
-    .replace(/^(?:[:]{3,}|@\[|https?:\/\/).*$/gm, '')
+    .replace(/^(?:[:]{3,}|@\[).*$/gm, '')
+    .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
     .replace(/\s+/g, ' ').trim();
   const characters = Array.from(text);
   return characters.length > 100 ? characters.slice(0, 100).join('').trimEnd() + '…' : text;
