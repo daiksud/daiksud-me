@@ -274,3 +274,16 @@ test('does not resume polling after the readiness deadline', async () => {
   }), /Preview readiness timed out/);
   assert.equal(elapsed, 12);
 });
+
+test('reports a failed API endpoint without printing response fragments or gh stderr', async () => {
+  for (const execute of [
+    async () => ({ stdout: 'PRIVATE_RESPONSE' }),
+    async () => { throw Object.assign(new Error('PRIVATE_STDERR'), { code: 1 }); },
+  ]) {
+    await assert.rejects(readGithub('check-suites/67', execute), (error) => {
+      assert.match(error.message, /check-suites\/67/);
+      assert.doesNotMatch(error.message, /PRIVATE/);
+      return true;
+    });
+  }
+});

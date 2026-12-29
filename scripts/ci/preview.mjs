@@ -4,10 +4,19 @@ import { promisify } from 'node:util';
 import { previewUrl } from './preview-url.mjs';
 
 export async function readGithub(path, execute = promisify(execFile)) {
-  const { stdout } = await execute('gh', ['api', `repos/daiksud/daiksud-me/${path}`, '--paginate', '--slurp'], {
-    timeout: 30_000, maxBuffer: 8 * 1024 * 1024,
-  });
-  const pages = JSON.parse(stdout);
+  let pages;
+  try {
+    const { stdout } = await execute('gh', ['api', `repos/daiksud/daiksud-me/${path}`, '--paginate', '--slurp'], {
+      timeout: 30_000, maxBuffer: 8 * 1024 * 1024,
+    });
+    pages = JSON.parse(stdout);
+  } catch (error) {
+    // Both gh and JSON.parse can embed remote response text in their errors.
+    const reason = error instanceof SyntaxError ? 'invalid JSON'
+      : error.killed ? 'timed out'
+      : Number.isInteger(error.code) ? `gh exited with code ${error.code}` : 'request failed';
+    throw new Error(`GitHub API ${path}: ${reason}`);
+  }
   if (Array.isArray(pages) && pages.length) {
     if (/^deployments(?:\?|\/\d+\/statuses(?:\?|$)|$)/.test(path) && pages.every(Array.isArray)) return pages.flat();
     if (/^commits\/[0-9a-f]{40}\/check-runs(?:\?|$)/.test(path)
