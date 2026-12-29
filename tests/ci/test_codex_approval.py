@@ -179,6 +179,18 @@ class ApprovalWorkflowTests(unittest.TestCase):
         self.approved(result)
         self.assertEqual(result["sleeps"], [30])
 
+    def test_last_allowed_retry_can_still_receive_the_thumbs_up(self):
+        data = fixture()
+        data["reactions"] = []
+
+        def change(endpoint, count, data):
+            if endpoint.endswith("/reactions") and count == 7:
+                data["reactions"] = fixture()["reactions"]
+
+        result = execute(data, mutate=change)
+        self.approved(result)
+        self.assertEqual(result["sleeps"], [30] * 6)
+
     def test_incomplete_review_during_wait_withholds(self):
         data = fixture()
         data["reactions"] = []
