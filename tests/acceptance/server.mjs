@@ -13,11 +13,19 @@ export async function serveBuild(directory = 'dist') {
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      const file = resolve(root, `.${pathname}`, extname(pathname) ? '' : 'index.html');
-      if (!file.startsWith(`${root}${sep}`)) throw new Error('Outside dist');
+      const target = resolve(root, `.${pathname}`);
+      if (target !== root && !target.startsWith(`${root}${sep}`)) throw new Error('Outside dist');
+      let file = target;
+      let body;
+      try {
+        body = await readFile(file);
+      } catch (error) {
+        if (error.code !== 'EISDIR') throw error;
+        file = resolve(target, 'index.html');
+        body = await readFile(file);
+      }
       const type = mediaTypes[extname(file).toLowerCase()] ?? 'application/octet-stream';
       response.setHeader('Content-Type', type);
-      const body = await readFile(file);
       response.end(body);
     } catch {
       try {
