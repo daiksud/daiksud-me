@@ -283,6 +283,7 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
 
     & :global(pre) {
       overflow-x: auto;
+      overscroll-behavior-x: contain;
       border: 1px solid var(--border);
       border-radius: 4px;
       padding: 1rem;
@@ -329,6 +330,7 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
       width: max-content;
       max-width: 100%;
       overflow-x: auto;
+      overscroll-behavior-x: contain;
       border-collapse: collapse;
     }
 
