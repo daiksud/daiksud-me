@@ -60,7 +60,7 @@ ul { list-style: none; padding: 0; }
   }
 }
 
-.command { color: var(--blue); }
+.command { color: var(--blue); overflow-wrap: anywhere; }
 
 h1 {
   font-family: var(--sans);
