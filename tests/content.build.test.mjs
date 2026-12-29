@@ -415,17 +415,18 @@ it('TOC-03 opens a mobile outline and preserves native heading links without Jav
 
 it('TOC-04 keeps long outlines readable within mobile and desktop viewports', async () => {
   const projectDir = await prepareProject();
+  const slug = 'read-' + 'long'.repeat(24);
   const fixture = await readFile('tests/fixtures/toc/long.md', 'utf8');
   const sections = Array.from({ length: 24 }, (_, index) => '\n\n## Additional section ' + (index + 1) + '\n\nSupporting article content.').join('');
-  await writeFile(join(projectDir, 'src/content/posts/toc.md'), fixture + sections);
+  await writeFile(join(projectDir, 'src/content/posts/' + slug + '.md'), fixture + sections);
   buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ javaScriptEnabled: false });
-    for (const width of [390, 999, 1000, 1280, 1920]) {
+    for (const width of [320, 390, 999, 1000, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(server.url + '/toc');
+      await page.goto(server.url + '/' + slug);
       if (width < 1000) await page.locator('summary').filter({ hasText: 'この記事の目次' }).click();
       const toc = page.getByRole('navigation', { name: '目次', exact: true });
       const geometry = await toc.evaluate((nav) => {
