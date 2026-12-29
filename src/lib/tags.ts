@@ -28,19 +28,20 @@ export function indexPostTags<T extends TagSource>(
   );
 
   const taggedPosts = posts.map((post) => {
-    const postGroups = post.data.tags.map((slug) => {
+    const seen = new Set<string>();
+    const tags = post.data.tags.map((slug) => {
       const group = groups.get(slug);
       if (!group) {
         throw new Error(`Post "${post.id}" references undefined tag "${slug}" in src/content/tags.yaml`);
       }
-      return group;
+      // Repeated tags stay on the article but only count once in the index.
+      if (!seen.has(slug)) {
+        seen.add(slug);
+        group.posts.push(post);
+      }
+      return group.tag;
     });
-
-    // Preserve frontmatter order and repetition, but count each post once per tag.
-    for (const group of new Set(postGroups)) {
-      group.posts.push(post);
-    }
-    return { post, tags: postGroups.map(({ tag }) => tag) };
+    return { post, tags };
   });
 
   const tagGroups = [...groups.values()]
