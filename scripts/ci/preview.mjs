@@ -3,6 +3,14 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { previewUrl } from './preview-url.mjs';
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isRecordList(value) {
+  return Array.isArray(value) && value.every(isRecord);
+}
+
 export async function readGithub(path, execute = promisify(execFile)) {
   let pages;
   try {
@@ -18,13 +26,13 @@ export async function readGithub(path, execute = promisify(execFile)) {
     throw new Error(`GitHub API ${path}: ${reason}`);
   }
   if (Array.isArray(pages) && pages.length) {
-    if (/^deployments(?:\?|\/\d+\/statuses(?:\?|$)|$)/.test(path) && pages.every(Array.isArray)) return pages.flat();
+    if (/^deployments(?:\?|\/\d+\/statuses(?:\?|$)|$)/.test(path) && pages.every(isRecordList)) return pages.flat();
     if (/^commits\/[0-9a-f]{40}\/check-runs(?:\?|$)/.test(path)
-      && pages.every((page) => Array.isArray(page?.check_runs))) {
+      && pages.every((page) => isRecordList(page?.check_runs))) {
       return { check_runs: pages.flatMap((page) => page.check_runs) };
     }
     if (/^check-suites\/\d+$/.test(path) && pages.length === 1
-      && pages[0] && typeof pages[0] === 'object' && !Array.isArray(pages[0])) return pages[0];
+      && isRecord(pages[0])) return pages[0];
   }
   throw new Error(`Unexpected GitHub API response for ${path}`);
 }

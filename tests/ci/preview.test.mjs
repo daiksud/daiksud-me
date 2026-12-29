@@ -287,3 +287,15 @@ test('reports a failed API endpoint without printing response fragments or gh st
     });
   }
 });
+
+test('rejects a malformed API item even on a later page containing valid records', async () => {
+  for (const item of [null, 1, [], 'error']) {
+    for (const [path, pages] of [
+      ['deployments', [[evidence.deployment], [item]]],
+      ['deployments/123/statuses', [[evidence.status], [item]]],
+      [`commits/${sha}/check-runs`, [{ check_runs: [evidence.check] }, { check_runs: [item] }]],
+    ]) {
+      await assert.rejects(readGithub(path, async () => ({ stdout: JSON.stringify(pages) })), /Unexpected GitHub API response/);
+    }
+  }
+});
