@@ -28,11 +28,14 @@ function publicationDate(value: string | undefined) {
 }
 
 // The parser normalizes escapes and indentation, so verify the original line.
-function isEmbed(node: MdastNode, lines: string[]) {
+function isEmbed(node: MdastNode, next: MdastNode | undefined, lines: string[]) {
   if (node.type !== 'link' || !node.position) return false;
   const { start, end } = node.position;
-  const line = lines[start.line - 1]?.trimEnd();
-  return start.line === end.line && line !== undefined && end.column === line.length + 1
+  const raw = lines[start.line - 1];
+  if (start.line !== end.line || raw === undefined) return false;
+  const hardBreak = next?.type === 'break' && next.position?.start.offset === end.offset;
+  const line = hardBreak ? raw.slice(0, end.column - 1) : raw.trimEnd();
+  return end.column === line.length + 1
     && /^ {0,3}@\[[a-zA-Z0-9_-]+\]\(.+\)$/.test(line);
 }
 
@@ -41,8 +44,8 @@ function plainText(node: MdastNode, lines: string[]): string {
   if (node.type === 'break') return '\n';
   if (node.type === 'paragraph') {
     let text = '';
-    for (const child of node.children) {
-      if (text.endsWith('@') && isEmbed(child, lines)) {
+    for (const [index, child] of node.children.entries()) {
+      if (text.endsWith('@') && isEmbed(child, node.children[index + 1], lines)) {
         text = text.slice(0, -1);
       } else {
         text += plainText(child, lines);

@@ -83,6 +83,16 @@ describe('Zenn articles', () => {
     expect(read('published_at: 2026-01-01', body)?.description).toBe('@山田さん @two words');
   });
 
+  it.each(['\\', '  '])('omits embeds followed by a hard break %j', (marker) => {
+    const body = '冒頭\n@[card](https://example.com)' + marker + '\n本文';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('冒頭 本文');
+  });
+
+  it('keeps the label if an escaped backslash follows the link', () => {
+    const body = '@[Daiki](https://example.com)\\\\' + '\n本文';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@Daiki\\ 本文');
+  });
+
   it('excludes Zenn embed labels from excerpts but keeps ordinary linked text', () => {
     const body = '@[youtube](movie-id)\n本文と[文献](https://example.com)\n\n@[card](https://example.com)';
     expect(read('published_at: 2026-01-01', body)?.description).toBe('本文と文献');
