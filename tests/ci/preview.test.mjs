@@ -396,3 +396,21 @@ test('sees a suite correction on a later poll despite repeated attempts for that
   });
   assert.equal(result.check.id, 2);
 });
+
+test('an inactive or pending status on the first page supersedes success on an older page', async () => {
+  const check = { ...evidence.check, check_suite: { id: 67 } };
+  for (const state of ['inactive', 'queued', 'in_progress', 'pending', 'error']) {
+    const execute = async (_, args) => {
+      const path = args[1];
+      let pages;
+      if (path.includes('/check-runs')) pages = [{ check_runs: [check] }];
+      else if (path.includes('/check-suites/')) pages = [{ ...evidence.suite, id: 67 }];
+      else if (path.includes('/statuses')) pages = [[{ ...evidence.status, state }], [evidence.status]];
+      else pages = [[evidence.deployment]];
+      return { stdout: JSON.stringify(pages) };
+    };
+    const lookup = findPreview((path) => readGithub(path, execute), { sha, branch });
+    if (state === 'error') await assert.rejects(lookup, /Preview deployment failed: error/);
+    else assert.equal(await lookup, null);
+  }
+});
