@@ -9,7 +9,7 @@ const posts = defineCollection({
     title: z.string().trim().min(1),
     ogImage: image().optional(),
     ogImageAlt: z.string().trim().min(1).optional(),
-    description: z.string(),
+    description: z.string().regex(/\S/, 'Article description must not be blank'),
     publishedAt: z.coerce.date(),
     updatedAt: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
