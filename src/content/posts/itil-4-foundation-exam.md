@@ -15,7 +15,10 @@ tags:
 
 しかも、受験前の私は ITIL という言葉すら聞いたことがない完全なゼロ知識スタートでした。そこから HPE の2日間トレーニングと合計15時間くらいの自習を経て、本番は **15〜20分ほどで解き終わり、おそらく90%以上の正解率で一発合格** できました。
 
-<img src="/images/itil-4-foundation-certificate.png" alt="ITIL 4 Foundationの合格証書" width="1190" height="1682" style="width: 50%; margin-inline: auto;">
+<picture>
+  <source type="image/webp" srcset="/images/itil-4-foundation-certificate.webp">
+  <img src="/images/itil-4-foundation-certificate.png" alt="ITIL 4 Foundationの合格証書" width="1190" height="1682" style="width: 50%; margin-inline: auto;">
+</picture>
 
 こちらが PeopleCert から届いた合格証書です（証明書番号や受験者番号など、出してまずそうなところは黒塗りしています）。
 
