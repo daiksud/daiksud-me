@@ -80,6 +80,13 @@ try {
     };
     try {
       await navigate(() => page.goto(base, { waitUntil: 'load' }));
+      await page.keyboard.press('Tab');
+      const firstLink = page.getByRole('link', { name: '本文へスキップ', exact: true });
+      assert.ok(await firstLink.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        return node === document.activeElement && box.top >= 0 && box.bottom <= innerHeight
+          && box.left >= 0 && box.right <= innerWidth;
+      }), 'NAV-03 first Tab reveals the skip link inside the viewport');
       if (width === 1440 || width === 390) await checkNotFound(browser, base, width);
       const feed = await checkFooterFeed(page, base);
       if (empty) {
