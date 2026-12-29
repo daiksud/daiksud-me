@@ -312,3 +312,16 @@ test('validates the PR source before using it for a Preview lookup', async () =>
   }
   await assert.rejects(findPreview(unavailable, { sha, branch: '123' }), /cannot produce a Cloudflare Preview alias/);
 });
+
+test('rejects invalid resource IDs before using them in a subsequent API endpoint', async () => {
+  for (const id of [0, -1, 1.5, '67?', ['67']]) {
+    const check = { ...evidence.check, check_suite: { id } };
+    const deployment = { ...evidence.deployment, id };
+    for (const [path, pages] of [
+      [`commits/${sha}/check-runs`, [{ check_runs: [check] }]],
+      ['deployments', [[deployment]]],
+    ]) {
+      await assert.rejects(readGithub(path, async () => ({ stdout: JSON.stringify(pages) })), /Unexpected GitHub API response/);
+    }
+  }
+});
