@@ -3,6 +3,8 @@ import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { loadZennArticles } from './lib/zenn';
 
+const articleDate = z.union([z.date(), z.string().pipe(z.coerce.date())]);
+
 const posts = defineCollection({
   loader: glob({ base: './src/content/posts', pattern: '*.{md,mdx}' }),
   schema: ({ image }) => z.object({
@@ -10,8 +12,8 @@ const posts = defineCollection({
     ogImage: image().optional(),
     ogImageAlt: z.string().trim().min(1).optional(),
     description: z.string().regex(/\S/, 'Article description must not be blank'),
-    publishedAt: z.coerce.date(),
-    updatedAt: z.coerce.date().optional(),
+    publishedAt: articleDate,
+    updatedAt: articleDate.optional(),
     tags: z.array(z.string()).default([]),
   }),
 });
