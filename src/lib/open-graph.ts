@@ -21,7 +21,7 @@ export async function getOpenGraphImage(post?: CollectionEntry<'posts'>) {
 
   const { src, format, width, height } = ogImage;
   if (!src || !['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(format)) {
-    throw new Error(`Invalid ogImage for "${post.id}". Use a local JPEG, PNG, WebP or GIF file.`);
+    throw new Error(`Invalid ogImage for "${post.id}" (format: ${format ?? 'unknown'}). Use a local JPEG, PNG, WebP or GIF file.`);
   }
   // Astro reads PNG dimensions before EXIF rotation. Keep the original file and
   // report the size browsers display, using the local path on imported assets.

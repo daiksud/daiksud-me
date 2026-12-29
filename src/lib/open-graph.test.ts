@@ -33,3 +33,8 @@ it('uses the title whenever the corresponding custom image or its description is
     src: '/og/field-notes.png', alt: '観察記録',
   });
 });
+
+it('identifies both the article and the unsupported format in a build failure', async () => {
+  const ogImage = { src: '/diagram.svg', format: 'svg', width: 800, height: 600 } as const;
+  await expect(getOpenGraphImage(post({ ogImage }))).rejects.toThrow(/field-notes.*svg/);
+});
