@@ -35,7 +35,7 @@ jobs:
 
   acceptance-stage:
     needs: commit-stage
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
