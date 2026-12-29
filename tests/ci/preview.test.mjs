@@ -245,3 +245,20 @@ test('reports the failed build even if the Deployments API is unavailable', asyn
   };
   await assert.rejects(findPreview(read, { sha, branch }), /Preview provider failed: failure/);
 });
+
+test('a missing build log cannot associate a deployment success or failure with the build', async () => {
+  for (const log of [undefined, null, '', ' ', 1]) {
+    const record = structuredClone(evidence);
+    record.check.check_suite = { id: 67 };
+    record.check.details_url = log;
+    record.status.log_url = log;
+    assert.equal(matchPreview(record, { sha, branch }), null);
+    const read = async (path) => {
+      if (path.includes('/check-runs')) return { check_runs: [record.check] };
+      if (path.startsWith('check-suites/')) return record.suite;
+      if (path.includes('/statuses')) return [{ ...record.status, state: 'error' }];
+      return [record.deployment];
+    };
+    assert.equal(await findPreview(read, { sha, branch }), null);
+  }
+});

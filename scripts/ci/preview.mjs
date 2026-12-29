@@ -33,6 +33,11 @@ export async function waitForPreview(read, source, {
   }
 }
 
+function linksToBuild(check, status) {
+  const url = check?.details_url;
+  return typeof url === 'string' && url.trim() !== '' && status?.log_url === url;
+}
+
 export async function findPreview(read, source) {
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
   for (const check of checks.toSorted((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
@@ -53,7 +58,7 @@ export async function findPreview(read, source) {
       const evidence = { check, suite, deployment, status };
       const url = matchPreview(evidence, source);
       if (url) return { ...evidence, url };
-      if (status?.log_url === check.details_url
+      if (linksToBuild(check, status)
         && status.environment_url === previewUrl(source.branch)
         && ['failure', 'error'].includes(status.state)) {
         throw new Error(`Preview deployment failed: ${status.state}`);
@@ -78,7 +83,7 @@ export function matchPreview({ check, suite, deployment, status }, { sha, branch
     && deployment?.sha === sha && deployment?.environment === 'preview'
     && deployment?.production_environment === false
     && status?.state === 'success'
-    && Boolean(check?.details_url) && status?.log_url === check.details_url
+    && linksToBuild(check, status)
     && status?.environment_url === expectedUrl;
   return matches ? status.environment_url : null;
 }
