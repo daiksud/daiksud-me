@@ -73,6 +73,16 @@ describe('Zenn articles', () => {
     expect(read('published_at: 2026-01-01', body)?.description).toBe('@Daiki');
   });
 
+  it.each([' ', '  ', '   '])('recognizes embeds with indentation %j but keeps escaped mentions', (indent) => {
+    const body = indent + '@[youtube](movie-id)\r\n本文\r\n' + indent + '\\@[Daiki](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('本文 @Daiki');
+  });
+
+  it('keeps a standalone link when its label is not an embed tag', () => {
+    const body = '@[山田さん](https://example.com)\n@[two words](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@山田さん @two words');
+  });
+
   it('excludes Zenn embed labels from excerpts but keeps ordinary linked text', () => {
     const body = '@[youtube](movie-id)\n本文と[文献](https://example.com)\n\n@[card](https://example.com)';
     expect(read('published_at: 2026-01-01', body)?.description).toBe('本文と文献');

@@ -27,30 +27,37 @@ function publicationDate(value: string | undefined) {
   throw new Error('published_at must be YYYY-MM-DD or YYYY-MM-DD HH:mm (JST)');
 }
 
-function plainText(node: MdastNode): string {
+// The parser normalizes escapes and indentation, so verify the original line.
+function isEmbed(node: MdastNode, lines: string[]) {
+  if (node.type !== 'link' || !node.position) return false;
+  const { start, end } = node.position;
+  const line = lines[start.line - 1]?.trimEnd();
+  return start.line === end.line && line !== undefined && end.column === line.length + 1
+    && /^ {0,3}@\[[a-zA-Z0-9_-]+\]\(.+\)$/.test(line);
+}
+
+function plainText(node: MdastNode, lines: string[]): string {
   if (node.type === 'text' || node.type === 'inlineCode') return node.value;
   if (node.type === 'break') return '\n';
   if (node.type === 'paragraph') {
-    // Only an unescaped @ at column one followed by a link on its own line is an embed.
     let text = '';
-    for (const [index, child] of node.children.entries()) {
-      const next = node.children[index + 1];
-      const endsLine = !next || next.type === 'break' || (next.type === 'text' && /^\r?\n/.test(next.value));
-      if (child.type === 'link' && child.position?.start.column === 2 && text.endsWith('@') && endsLine) {
+    for (const child of node.children) {
+      if (text.endsWith('@') && isEmbed(child, lines)) {
         text = text.slice(0, -1);
       } else {
-        text += plainText(child);
+        text += plainText(child, lines);
       }
     }
     return text;
   }
-  return 'children' in node ? node.children.map(plainText).join('') : '';
+  return 'children' in node ? node.children.map((child) => plainText(child, lines)).join('') : '';
 }
 
-function excerpt(nodes: MdastNode[]) {
+function excerpt(nodes: MdastNode[], markdown: string) {
+  const lines = markdown.split(/\r\n?|\n/);
   const text = nodes.filter((node) => node.type === 'paragraph')
-    .map(plainText).join('\n')
-    .replace(/^(?:[:]{3,}|@\[).*$/gm, '')
+    .map((node) => plainText(node, lines)).join('\n')
+    .replace(/^[:]{3,}.*$/gm, '')
     .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
     .replace(/\s+/g, ' ').trim();
   const characters = Array.from(text);
@@ -68,7 +75,7 @@ export function parseZennArticle(filename: string, markdown: string, now: Date) 
     if (publishedAt > now) return;
     const id = filename.slice(0, -3);
     if (!/^[a-z0-9_-]+$/.test(id)) throw new Error('Invalid Zenn article slug');
-    return { id, title: data.title, publishedAt, topics: data.topics, description: excerpt(body) || data.title };
+    return { id, title: data.title, publishedAt, topics: data.topics, description: excerpt(body, markdown) || data.title };
   } catch (error) {
     throw new Error(`daiksud/zenn/articles/${filename}: ${error}`, { cause: error });
   }
