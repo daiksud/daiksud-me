@@ -325,3 +325,21 @@ test('rejects invalid resource IDs before using them in a subsequent API endpoin
     }
   }
 });
+
+test('a timeout reports the last missing piece of Preview evidence', async () => {
+  const check = { ...evidence.check, check_suite: { id: 67 } };
+  for (const [checks, deployments, reason] of [
+    [[], [], /matching check/],
+    [[{ ...check, status: 'queued' }], [], /build completion/],
+    [[check], [], /preview deployment/],
+    [[check], [evidence.deployment], /deployment status/],
+  ]) {
+    const read = async (path) => {
+      if (path.includes('/check-runs')) return { check_runs: checks };
+      if (path.startsWith('check-suites/')) return evidence.suite;
+      if (path.includes('/statuses')) return [];
+      return deployments;
+    };
+    await assert.rejects(waitForPreview(read, { sha, branch }, { timeoutMs: 0 }), reason);
+  }
+});
