@@ -6,12 +6,12 @@ export async function checkNotFound(browser, base, width) {
   });
   const page = await context.newPage();
   try {
-    for (const path of ['/missing-article-for-404-test', '/missing/nested/article-for-404-test']) {
+    for (const path of ['/missing-article-for-404-test', '/posts/missing-article?from=reader#section']) {
       for (const [name, target] of [['ホーム', '/'], ['記事一覧', '/posts']]) {
         const response = await page.goto(new URL(path, base).href);
         assert.equal(response.status(), 404, 'NOTFOUND-01 missing paths return HTTP 404');
         assert.equal(response.request().redirectedFrom(), null, 'NOTFOUND-01 no error-page redirect');
-        assert.equal(new URL(page.url()).pathname, path, 'NOTFOUND-01 missing URL is preserved');
+        assert.equal(page.url(), new URL(path, base).href, 'NOTFOUND-01 missing URL is preserved');
         assert.match(response.headers()['content-type'] ?? '', /text\/html/, 'NOTFOUND-01 HTML response');
         if (new URL(base).protocol === 'https:') {
           assert.match(response.headers()['x-robots-tag'] ?? '', /\bnoindex\b/, 'NOTFOUND-01 hosted noindex policy');
@@ -20,6 +20,8 @@ export async function checkNotFound(browser, base, width) {
         const main = page.getByRole('main');
         assert.ok(await main.getByRole('heading', { name: '404 — ページが見つかりません', level: 1, exact: true }).isVisible());
         assert.ok(await main.getByText('お探しのページは存在しないか、移動した可能性があります。', { exact: true }).isVisible());
+        assert.deepEqual(await page.getByRole('navigation', { name: 'ページナビゲーション', exact: true })
+          .locator('[aria-current="page"]').allTextContents(), [], '404 has no current menu entry');
         assert.equal(await page.title(), 'ページが見つかりません | daiksud.me');
         assert.equal(await main.getByRole('article').count(), 0, 'NOTFOUND-01 error page is not an article');
         assert.equal(await page.getByRole('navigation', { name: 'ページナビゲーション', exact: true }).getByRole('link').count(), 4,
