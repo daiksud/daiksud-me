@@ -1,6 +1,6 @@
 import type { CollectionEntry } from 'astro:content';
 import { describe, expect, it } from 'vitest';
-import { sortPostsByPublishedAt } from './posts';
+import { postLink, sortPostsByPublishedAt } from './posts';
 
 describe('post publication order', () => {
   it('returns the newest posts first from unordered content', () => {
@@ -10,5 +10,17 @@ describe('post publication order', () => {
       { id: 'middle', data: { publishedAt: new Date('2026-01-02') } },
     ] as CollectionEntry<'posts'>[];
     expect(sortPostsByPublishedAt(posts).map((post) => post.id)).toEqual(['newest', 'middle', 'oldest']);
+  });
+});
+
+describe('article links', () => {
+  it('resolves identical slugs by their origin and opens only Zenn in another tab', () => {
+    const id = 'same-slug';
+    expect(postLink({ id, collection: 'posts' })).toEqual({ href: '/same-slug' });
+    expect(postLink({ id, collection: 'zenn' })).toEqual({
+      href: 'https://zenn.dev/daiksud/articles/same-slug',
+      target: '_blank',
+      rel: 'noopener',
+    });
   });
 });
