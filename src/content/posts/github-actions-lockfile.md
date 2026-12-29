@@ -19,7 +19,7 @@ tags:
 
 こうした攻撃への対策として、コミットSHAでバージョンを固定する方法が推奨されています。現在ではGitHubの設定でも、コミットSHAによる指定を強制できるようになっています。
 
-![Require actions to be pinned to a full-length commit SHA](/images/github-actions-lockfile-sha-pinning.png)
+<img src="/images/github-actions-lockfile-sha-pinning.png" alt="Require actions to be pinned to a full-length commit SHA" width="1504" height="244" decoding="async">
 
 「Require actions to be pinned to a full-length commit SHA」でフルSHA指定を強制できる
 
