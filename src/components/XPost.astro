@@ -4,10 +4,13 @@ interface Props {
 }
 
 const { url } = Astro.props;
+const locals = Astro.locals as { xWidgetsIncluded?: boolean };
+const includeWidgets = !locals.xWidgetsIncluded;
+locals.xWidgetsIncluded = true;
 ---
 
 <blockquote class="twitter-tweet" data-theme="dark" data-lang="ja" data-dnt="true">
   <slot />
   <a href={url} target="_blank" rel="noopener">Xで投稿を見る</a>
 </blockquote>
-<script is:inline async src="https://platform.x.com/widgets.js" charset="utf-8"></script>
+{includeWidgets && <script is:inline async src="https://platform.x.com/widgets.js" charset="utf-8"></script>}

@@ -489,6 +489,10 @@ import XPost from '../../components/XPost.astro';
   <p>Example author, 2026-01-05</p>
 </XPost>
 
+<XPost url="https://x.com/example/status/123">
+  <p>Another quote.</p>
+</XPost>
+
 ## Details
 
 A note stays available.[^note]
@@ -499,6 +503,8 @@ A note stays available.[^note]
 
 [^note]: A footnote stays readable.
 `);
+  const posts = join(projectDir, 'src/content/posts');
+  await cp(join(posts, 'x-post.mdx'), join(posts, 'other-x-post.mdx'));
   buildProject(projectDir);
   const server = await serveBuild(join(projectDir, 'dist'));
   const browser = await chromium.launch();
@@ -514,17 +520,27 @@ A note stays available.[^note]
           expect(await page.getByRole('heading', { level: 1, name: 'X post fixture' }).count()).toBe(1);
           expect(await page.getByText('Quoted post text.', { exact: true }).isVisible()).toBe(true);
           expect(await page.getByText('Example author, 2026-01-05', { exact: true }).isVisible()).toBe(true);
-          const source = page.getByRole('link', { name: 'Xで投稿を見る', exact: true });
-          expect(await source.getAttribute('href')).toBe('https://x.com/t_wada/status/904916106153828352');
-          expect(await source.getAttribute('target')).toBe('_blank');
-          expect((await source.getAttribute('rel')).split(/\s+/)).toContain('noopener');
+          expect(await page.getByText('Another quote.', { exact: true }).isVisible()).toBe(true);
+          const sources = page.getByRole('link', { name: 'Xで投稿を見る', exact: true });
+          expect(await sources.count()).toBe(2);
+          for (const [index, href] of ['https://x.com/t_wada/status/904916106153828352', 'https://x.com/example/status/123'].entries()) {
+            const source = sources.nth(index);
+            expect(await source.getAttribute('href')).toBe(href);
+            expect(await source.getAttribute('target')).toBe('_blank');
+            expect((await source.getAttribute('rel')).split(/\s+/)).toContain('noopener');
+          }
           expect(await page.getByRole('table').count()).toBe(1);
           expect(await page.getByText('A footnote stays readable.', { exact: false }).count()).toBeGreaterThan(0);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         }
         // These attributes and the script URL are the public X embed contract.
-        expect(await page.locator('blockquote.twitter-tweet a').getAttribute('href')).toBe('https://x.com/t_wada/status/904916106153828352');
-        expect(await page.locator('script[src="https://platform.x.com/widgets.js"]').count()).toBe(1);
+        expect(await page.locator('blockquote.twitter-tweet a').evaluateAll((links) => links.map((link) => link.href))).toEqual([
+          'https://x.com/t_wada/status/904916106153828352', 'https://x.com/example/status/123',
+        ]);
+        const widgets = page.locator('script[src="https://platform.x.com/widgets.js"]');
+        expect(await widgets.count()).toBe(1);
+        await page.goto(server.url + '/other-x-post');
+        expect(await widgets.count()).toBe(1);
         for (const path of ['/', '/posts', '/tags']) {
           await page.goto(server.url + path);
           expect(await page.locator('a[href="/x-post"]').count()).toBeGreaterThan(0);
