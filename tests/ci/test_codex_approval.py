@@ -21,6 +21,15 @@ HEAD = "a" * 40
 STATE = "<!-- codex-review-state:v1 "
 
 
+# Compile the same workflow once but give each invocation fresh globals.
+def load_approval_script():
+    source = textwrap.dedent(WORKFLOW.read_text().split("python3 - <<'PYTHON'\n", 1)[1].rsplit("\n          PYTHON", 1)[0])
+    return compile(source, str(WORKFLOW), "exec")
+
+
+APPROVAL_SCRIPT = load_approval_script()
+
+
 def summary(code="Completed", security="Completed", identifier=10, code_sha=HEAD, security_sha=HEAD):
     # Observed Codex table: emoji/bold labels, status, time, commit, trigger.
     body = (PREFIX + "\n## Codex Review Summary\n\n"
@@ -44,7 +53,6 @@ def approval(state="APPROVED", head=HEAD, login=APPROVER):
 
 
 def execute(data, mutate=None, failure=None, pagination=None, response=None, summary_file=True, expected_head=HEAD, review_pages=None):
-    source = textwrap.dedent(WORKFLOW.read_text().split("python3 - <<'PYTHON'\n", 1)[1].rsplit("\n          PYTHON", 1)[0])
     data = copy.deepcopy(data)
     writes, reads, sleeps = [], {}, []
     stdout, stderr = io.StringIO(), io.StringIO()
@@ -100,7 +108,7 @@ def execute(data, mutate=None, failure=None, pagination=None, response=None, sum
         with patch.dict(os.environ, env, clear=True), patch("subprocess.run", side_effect=process), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             code = 0
             try:
-                exec(compile(source, str(WORKFLOW), "exec"), {"__name__": "__main__"})
+                exec(APPROVAL_SCRIPT, {"__name__": "__main__"})
             except SystemExit as error:
                 code = error.code
         note = path.read_text() if path.exists() else ""
