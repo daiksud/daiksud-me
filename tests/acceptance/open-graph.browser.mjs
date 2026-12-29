@@ -24,18 +24,26 @@ async function checkPreview(page, base, path, post) {
     assert.match(response.headers()['x-robots-tag'], /\bnoindex\b/i, 'OG-01 hosting preserves noindex');
   }
   const meta = await page.evaluate((html) => {
-    const head = new DOMParser().parseFromString(html, 'text/html').head;
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const { head } = document;
     function value(property) {
       const nodes = head.querySelectorAll(`meta[property="og:${property}"]`);
       if (nodes.length !== 1 || !nodes[0].content.trim()) throw new Error(`Expected one nonempty og:${property}`);
       return nodes[0].content;
     }
     return {
+      pageTitles: [...head.querySelectorAll('title')].map((node) => node.textContent),
+      pageDescriptions: [...head.querySelectorAll('meta[name="description"]')].map((node) => node.content),
+      siteName: value('site_name'), locale: value('locale'),
       url: value('url'), title: value('title'), description: value('description'), type: value('type'),
       image: value('image'), alt: value('image:alt'), mime: value('image:type'),
       width: value('image:width'), height: value('image:height'),
     };
   }, await response.text());
+  assert.deepEqual(meta.pageTitles, [meta.title], `OG-01 title agrees with HTML ${path}`);
+  assert.deepEqual(meta.pageDescriptions, [meta.description], `OG-01 description agrees with HTML ${path}`);
+  assert.equal(meta.siteName, 'daiksud.me', `OG-01 site identity ${path}`);
+  assert.equal(meta.locale, 'ja_JP', `OG-01 Japanese locale ${path}`);
   assert.equal(meta.url, `https://daiksud.me${path}`, 'OG-01 URL excludes query, fragment and serving origin');
   assert.equal(meta.type, post ? 'article' : 'website', `OG-01 page type ${path}`);
   const imagePath = new URL(meta.image).pathname;
