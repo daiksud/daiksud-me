@@ -59,4 +59,47 @@ describe('Zenn articles', () => {
     const body = ['導入', ':::message', '注意書き', ':::'].join('  \n');
     expect(read('published_at: 2026-01-01', body)?.description).toBe('導入 注意書き');
   });
+
+  it.each([
+    '@[Daiki](https://x.com/daiksud) が公開しました。',
+    '\\@[Daiki](https://x.com/daiksud) が公開しました。',
+    '`@`[Daiki](https://x.com/daiksud) が公開しました。',
+  ])('retains the attribution in prose beginning with %s', (body) => {
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@Daiki が公開しました。');
+  });
+
+  it('preserves an escaped at sign even on a standalone link', () => {
+    const body = '\\@[Daiki](https://x.com/daiksud)\n\n@[card](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@Daiki');
+  });
+
+  it.each([' ', '  ', '   '])('recognizes embeds with indentation %j but keeps escaped mentions', (indent) => {
+    const body = indent + '@[youtube](movie-id)\r\n本文\r\n' + indent + '\\@[Daiki](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('本文 @Daiki');
+  });
+
+  it('keeps a standalone link when its label is not an embed tag', () => {
+    const body = '@[山田さん](https://example.com)\n@[two words](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@山田さん @two words');
+  });
+
+  it.each(['\\', '  '])('omits embeds followed by a hard break %j', (marker) => {
+    const body = '冒頭\n@[card](https://example.com)' + marker + '\n本文';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('冒頭 本文');
+  });
+
+  it('keeps the label if an escaped backslash follows the link', () => {
+    const body = '@[Daiki](https://example.com)\\\\' + '\n本文';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('@Daiki\\ 本文');
+  });
+
+  it('excludes Zenn embed labels from excerpts but keeps ordinary linked text', () => {
+    const body = '@[youtube](movie-id)\n本文と[文献](https://example.com)\n\n@[card](https://example.com)';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('本文と文献');
+  });
+
+  it('keeps the sentence after a leading URL and omits a standalone URL card', () => {
+    const body = 'https://example.com\n\nhttps://example.com/docs を参照してください。';
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('https://example.com/docs を参照してください。');
+  });
 });
