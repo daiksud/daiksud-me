@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { resolve, sep, extname } from 'node:path';
 
 const mediaTypes = {
@@ -13,8 +13,9 @@ export async function serveBuild(directory = 'dist') {
   const server = createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      const file = resolve(root, `.${pathname}`, extname(pathname) ? '' : 'index.html');
-      if (!file.startsWith(`${root}${sep}`)) throw new Error('Outside dist');
+      const target = resolve(root, `.${pathname}`);
+      if (target !== root && !target.startsWith(`${root}${sep}`)) throw new Error('Outside dist');
+      const file = (await stat(target)).isDirectory() ? resolve(target, 'index.html') : target;
       const type = mediaTypes[extname(file).toLowerCase()] ?? 'application/octet-stream';
       response.setHeader('Content-Type', type);
       const body = await readFile(file);
