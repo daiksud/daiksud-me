@@ -26,3 +26,9 @@ it.each(['/posts', '#section', '../profile', 'mailto:hello@example.org'])(
     expect(link.rel).toBeUndefined();
   },
 );
+
+it('keeps author link relations while removing conflicting or duplicate opener tokens', () => {
+  const link = linkProperties('<a href="https://example.org" rel="nofollow Opener sponsored NoOpener">source</a>');
+  expect(link.rel).toEqual(expect.arrayContaining(['nofollow', 'sponsored', 'noopener']));
+  expect(link.rel).toHaveLength(3);
+});
