@@ -1,6 +1,6 @@
 import { getCollection, getEntry } from 'astro:content';
 import { sortPostsByPublishedAt } from './posts';
-import { indexPostTags } from './tags';
+import { indexPostTags, zennTagSlugs } from './tags';
 
 export async function getBlogContent() {
   const [posts, zenn, catalog] = await Promise.all([
@@ -13,10 +13,10 @@ export async function getBlogContent() {
   }
 
   const defined = new Set(catalog.data.tags.map(({ slug }) => slug));
-  const external = zenn.map((post) => {
-    const topics = post.data.topics.filter((topic) => defined.has(topic));
-    return { ...post, data: { ...post.data, tags: [...new Set([...topics, 'zenn'])] } };
-  });
+  const external = zenn.map((post) => ({
+    ...post,
+    data: { ...post.data, tags: zennTagSlugs(post.data.topics, defined) },
+  }));
   const { taggedPosts, tagGroups } = indexPostTags(sortPostsByPublishedAt([...posts, ...external]), catalog.data.tags);
   const siteTags = tagGroups.map(({ tag }) => tag);
   return { posts: taggedPosts, tagGroups, siteTags };

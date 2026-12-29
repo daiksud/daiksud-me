@@ -10,6 +10,15 @@ interface TagSource {
   };
 }
 
+export function zennTagSlugs(topics: readonly string[], defined: ReadonlySet<string>) {
+  const tags = new Set<string>();
+  for (const topic of topics) {
+    if (defined.has(topic)) tags.add(topic);
+  }
+  tags.add('zenn');
+  return [...tags];
+}
+
 export function indexPostTags<T extends TagSource>(
   posts: readonly T[],
   definitions: readonly TagDefinition[],
