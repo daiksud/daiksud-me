@@ -71,6 +71,8 @@ for (const [name, change] of [
   ['suite branch', (value) => { value.suite.head_branch = 'other'; }],
   ['suite SHA', (value) => { value.suite.head_sha = 'b'.repeat(40); }],
   ['deployment SHA', (value) => { value.deployment.sha = 'b'.repeat(40); }],
+  ['production deployment flagged as preview', (value) => { value.deployment.production_environment = true; }],
+  ['missing production flag', (value) => { delete value.deployment.production_environment; }],
   ['deployment environment', (value) => { value.deployment.environment = 'production'; }],
   ['status success', (value) => { value.status.state = 'failure'; }],
   ['provider link', (value) => { value.status.log_url = 'https://other.invalid/'; }],
@@ -89,6 +91,13 @@ test('does not infer a Preview from absent source identity or incomplete records
   assert.equal(matchPreview({}, { sha, branch }), null);
   assert.equal(matchPreview(evidence, { sha }), null);
   assert.equal(matchPreview(evidence, { branch }), null);
+});
+
+test('refuses the production branch even if all records carry the expected preview alias', () => {
+  const production = structuredClone(evidence);
+  production.suite.head_branch = 'main';
+  production.status.environment_url = previewUrl('main');
+  assert.equal(matchPreview(production, { sha, branch: 'main' }), null);
 });
 
 test('consumes an already recorded matching deployment and retains its source evidence', async () => {
