@@ -22,7 +22,7 @@ const tags = defineCollection({
   loader: file('src/content/tags.yaml'),
   schema: z.object({
     tags: z.array(z.object({
-      slug: z.string(),
+      slug: z.string().regex(/^\S+$/, 'Tag slug must be non-empty and contain no whitespace'),
       tone: z.enum(['blue', 'purple', 'green', 'pink', 'yellow', 'orange', 'cyan', 'muted']),
     })).superRefine((definitions, context) => {
       const seen = new Set<string>();
