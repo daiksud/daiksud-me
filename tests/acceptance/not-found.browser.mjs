@@ -16,6 +16,7 @@ export async function checkNotFound(browser, base, width) {
         if (new URL(base).protocol === 'https:') {
           assert.match(response.headers()['x-robots-tag'] ?? '', /\bnoindex\b/, 'NOTFOUND-01 hosted noindex policy');
         }
+        assert.equal(await page.locator('head link[rel="canonical"]').count(), 0, 'missing URLs have no canonical target');
         const main = page.getByRole('main');
         assert.ok(await main.getByRole('heading', { name: '404 — ページが見つかりません', level: 1, exact: true }).isVisible());
         assert.ok(await main.getByText('お探しのページは存在しないか、移動した可能性があります。', { exact: true }).isVisible());

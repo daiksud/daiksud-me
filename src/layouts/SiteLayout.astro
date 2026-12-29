@@ -10,12 +10,14 @@ import type { TagDefinition } from '../lib/tags';
 import { navigation, profile, site } from '../config/site';
 import '../styles/global.css';
 interface Props {
+  canonical?: boolean;
   title?: string;
   post?: CollectionEntry<'posts'>;
   description?: string;
   siteTags?: TagDefinition[];
 }
 const {
+  canonical = true,
   post,
   title = post?.data.title,
   description = post?.data.description ?? site.description,
@@ -25,6 +27,7 @@ const image = await getOpenGraphImage(post);
 const pageTitle = getPageTitle(title);
 const year = new Date().getFullYear();
 const pathname = Astro.url.pathname;
+const pageUrl = new URL(pathname, Astro.site);
 const isCurrentNavigationItem = (href: string) => href === pathname;
 const isActiveNavigationItem = (href: string) =>
   (post && href === '/posts') || (
@@ -40,10 +43,11 @@ const isActiveNavigationItem = (href: string) =>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={pageUrl} />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={post ? 'article' : 'website'} />
-    <meta property="og:url" content={new URL(pathname, Astro.site)} />
+    <meta property="og:url" content={pageUrl} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:locale" content="ja_JP" />
     <meta property="og:image" content={new URL(image.src, Astro.site)} />
