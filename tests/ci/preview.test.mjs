@@ -414,3 +414,14 @@ test('an inactive or pending status on the first page supersedes success on an o
     else assert.equal(await lookup, null);
   }
 });
+
+test('losing access while reading a deployment status is not a readiness timeout', async () => {
+  const check = { ...evidence.check, check_suite: { id: 67 } };
+  const read = async (path) => {
+    if (path.includes('/check-runs')) return { check_runs: [check] };
+    if (path.startsWith('check-suites/')) return evidence.suite;
+    if (path.includes('/statuses')) throw new Error('Deployment status unavailable');
+    return [evidence.deployment];
+  };
+  await assert.rejects(waitForPreview(read, { sha, branch }, { timeoutMs: 0 }), /Deployment status unavailable/);
+});
