@@ -23,6 +23,8 @@ export async function checkFooterFeed(page, base) {
   assert.equal(xml.status(), 200, 'RSS-01 feed is available');
   const feed = await parseFeed(page, await xml.text());
   assert.equal(feed.link, 'https://daiksud.me', 'RSS-06 feed keeps production origin');
+  assert.deepEqual(feed.self, [{ href: 'https://daiksud.me/rss.xml', type: 'application/rss+xml' }],
+    'RSS-05 channel identifies the production feed');
   for (const item of feed.items) {
     assert.match(item.link, /^https:\/\/(?:daiksud\.me\/[^/?#]+|zenn\.dev\/daiksud\/articles\/[a-z0-9_-]+)$/,
       'RSS-05 article URL belongs to the site or its Zenn author');
@@ -69,6 +71,9 @@ export async function parseFeed(page, xml) {
       language: text(channel, ':scope > language'),
       description: text(channel, ':scope > description'),
       link: text(channel, ':scope > link'),
+      self: [...channel.getElementsByTagNameNS('http://www.w3.org/2005/Atom', 'link')]
+        .filter((link) => link.parentElement === channel && link.getAttribute('rel') === 'self')
+        .map((link) => ({ href: link.getAttribute('href'), type: link.getAttribute('type') })),
       items: [...channel.querySelectorAll('item')].map((item) => ({
         title: text(item, 'title'), description: text(item, 'description'),
         date: new Date(text(item, 'pubDate')).toISOString(),

@@ -45,6 +45,7 @@ description: 読者が要約フィードを見つけ、安定した本番URLで�
 - Given: 読者がホーム、記事一覧、タグ一覧、プロフィール、または記事を開く
 - When: リーダーがページのHTMLのheadを調べる
 - Then: RSSのalternateリンクが1つあり、`https://daiksud.me/rss.xml` を指す
+- And: RSSチャンネルのAtom形式の自己参照リンクが `https://daiksud.me/rss.xml` を指す
 - And: 検出用リンク、チャンネルのリンク、記事のリンク、GUIDで、本番オリジンがローカルやPreviewのホストに置き換わらない
 
 #### Scenario: RSS-06 フッターからフィードを開く
