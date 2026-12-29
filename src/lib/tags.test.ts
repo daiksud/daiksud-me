@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tagDefinitions } from '../../tests/fixtures/tags';
-import { indexPostTags } from './tags';
+import { indexPostTags, zennTagSlugs } from './tags';
 
 describe('indexPostTags', () => {
   it('preserves the tags on each post but lists the post only once per tag', () => {
@@ -53,5 +53,15 @@ describe('indexPostTags', () => {
     expect(taggedPosts.map(({ post }) => post.id)).toEqual(['untagged', 'tagged']);
     expect(taggedPosts[0].tags).toEqual([]);
     expect(tagGroups.map(({ posts }) => posts)).toEqual([[tagged]]);
+  });
+});
+
+describe('Zenn topics', () => {
+  const defined = new Set(['astro', 'zenn', 'development']);
+
+  it('keeps the first occurrence of known topics and adds the origin exactly once', () => {
+    const topics = ['astro', 'unknown', 'zenn', 'development', 'astro'];
+    expect(zennTagSlugs(topics, defined)).toEqual(['astro', 'zenn', 'development']);
+    expect(zennTagSlugs(['unknown'], defined)).toEqual(['zenn']);
   });
 });
