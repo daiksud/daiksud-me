@@ -235,3 +235,13 @@ test('Preview CLI rejects invalid source identity', async () => {
     });
   }
 });
+
+test('reports the failed build even if the Deployments API is unavailable', async () => {
+  const failed = { ...evidence.check, check_suite: { id: 67 }, conclusion: 'failure' };
+  const read = async (path) => {
+    if (path.includes('/check-runs')) return { check_runs: [failed] };
+    if (path.startsWith('check-suites/')) return evidence.suite;
+    throw new Error('Deployments API unavailable');
+  };
+  await assert.rejects(findPreview(read, { sha, branch }), /Preview provider failed: failure/);
+});
