@@ -14,6 +14,7 @@ const empty = process.argv[3] === '--empty';
 const browser = await chromium.launch();
 try {
   for (const width of empty ? [1440] : fixtures ? [390] : [1920, 1440, 1280, 1279, 1000, 999, 390]) {
+    const started = performance.now();
     console.log(`Reader viewport ${width} started: ${base}`);
     const context = await browser.newContext({ viewport: { width, height: 1200 } });
     await context.tracing.start({ screenshots: true, snapshots: true });
@@ -206,10 +207,10 @@ try {
       } catch (captureError) {
         console.error(`Could not retain browser diagnostics: ${captureError.message}`);
       }
-      throw error;
+      throw new Error(`Reader failed at ${width}px on ${page.url()}`, { cause: error });
     } finally {
       await context.close();
-      console.log(`Reader viewport ${width} closed: ${base}`);
+      console.log(`Reader viewport ${width} closed after ${Math.round(performance.now() - started)}ms: ${base}`);
     }
   }
   console.log(empty ? 'Empty content acceptance passed' : fixtures ? 'Fixture content acceptance passed'
