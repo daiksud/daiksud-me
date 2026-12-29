@@ -60,15 +60,23 @@ const graphemes = new Intl.Segmenter('ja', { granularity: 'grapheme' });
 
 function excerpt(nodes: MdastNode[], markdown: string) {
   const lines = markdown.split(/\r\n?|\n/);
-  const text = nodes.filter((node) => node.type === 'paragraph')
-    .map((node) => plainText(node, lines)).join('\n')
-    .replace(/^[:]{3,}.*$/gm, '')
-    .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
-    .replace(/\s+/g, ' ').trim();
-  let length = 0;
-  for (const { index } of graphemes.segment(text)) {
-    if (length === 100) return text.slice(0, index).trimEnd() + '…';
-    length++;
+  let text = '';
+  for (const node of nodes) {
+    if (node.type !== 'paragraph') continue;
+    const paragraph = plainText(node, lines)
+      .replace(/^[:]{3,}.*$/gm, '')
+      .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
+      .replace(/\s+/g, ' ').trim();
+    if (!paragraph) continue;
+    text += text ? ' ' + paragraph : paragraph;
+
+    // Shorter UTF-16 strings cannot exceed the grapheme limit.
+    if (text.length <= 100) continue;
+    let length = 0;
+    for (const { index } of graphemes.segment(text)) {
+      if (length === 100) return text.slice(0, index).trimEnd() + '…';
+      length++;
+    }
   }
   return text;
 }
