@@ -97,7 +97,11 @@ async function inspectPreview(read, source) {
   if (!expectedUrl) throw new Error('The source branch cannot produce a Cloudflare Preview alias');
   const { check_runs: checks } = await read(`commits/${source.sha}/check-runs?per_page=100`);
   const candidates = checks.filter((check) => isProviderCheck(check, source.sha) && check.check_suite?.id);
+  // Attempts in the same suite share a source. Refresh it on the next poll.
+  const seenSuites = new Set();
   for (const check of candidates.sort((a, b) => (b.id ?? 0) - (a.id ?? 0))) {
+    if (seenSuites.has(check.check_suite.id)) continue;
+    seenSuites.add(check.check_suite.id);
     const suite = await read(`check-suites/${check.check_suite.id}`);
     if (!isSourceSuite(suite, source)) continue;
     if (check.status !== 'completed') return { waitingFor: 'build completion' };
