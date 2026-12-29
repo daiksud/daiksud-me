@@ -284,6 +284,20 @@ class ApprovalWorkflowTests(unittest.TestCase):
         data["comments"][0]["body"] += STATE + "{} -->\n"
         self.withheld(execute(data))
 
+    def test_updated_summary_during_wait_must_still_review_the_same_head(self):
+        data = fixture()
+        data["reactions"] = []
+
+        def change(endpoint, count, data):
+            if endpoint.endswith("/comments") and count == 2:
+                data["comments"].append(summary(identifier=11, security_sha="b" * 40))
+                data["reactions"] = fixture()["reactions"]
+
+        result = execute(data, mutate=change)
+        self.withheld(result)
+        self.assertEqual(result["sleeps"], [30])
+        self.assertIn("SHAs", result["summary"])
+
     def test_full_shas_are_case_insensitive(self):
         data = fixture()
         data["pr"]["head"]["sha"] = HEAD.upper()
