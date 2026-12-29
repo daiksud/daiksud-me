@@ -39,6 +39,14 @@ try {
         (links) => links.map((link) => link.getAttribute('href')));
       assert.deepEqual(active, ['/', '/posts', '/tags', '/profile'].includes(currentPath) ? [currentPath] : [],
         `NAV-01 current navigation matches ${currentPath}`);
+      const brokenLabels = await page.evaluate(() =>
+        [...document.querySelectorAll('[aria-labelledby], [aria-describedby]')].flatMap((node) =>
+          ['aria-labelledby', 'aria-describedby'].flatMap((attribute) => {
+            const ids = node.getAttribute(attribute);
+            if (ids === null) return [];
+            return ids.trim().split(/\s+/).filter((id) => !document.getElementById(id)?.textContent.trim());
+          })));
+      assert.deepEqual(brokenLabels, [], `Accessible names and descriptions resolve on ${page.url()}`);
       const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
       for (const role of ['banner', 'contentinfo']) {
         const box = await page.getByRole(role).boundingBox();
