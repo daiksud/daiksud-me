@@ -52,8 +52,11 @@ function label(text: string, size: number, height: number, wrap = false) {
     .png().toBuffer({ resolveWithObject: true });
 }
 
+let brandLabel: ReturnType<typeof label> | undefined;
+
 export async function renderPostCard(slug: string, title: string) {
-  const brand = await label(`<span foreground="#c0caf5">${escapeText(site.name)}</span>`, 32, 36);
+  brandLabel ??= label(`<span foreground="#c0caf5">${escapeText(site.name)}</span>`, 32, 36);
+  const brand = await brandLabel;
   const command = await label(
     `<span foreground="#9ece6a">❯</span>  <span foreground="#7dcfff">cat</span>  <span foreground="#a9b1d6">${escapeText(slug)}.md</span>`,
     32, 40,
