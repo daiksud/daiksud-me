@@ -32,7 +32,7 @@ export async function readGithub(path, execute = promisify(execFile)) {
       return { check_runs: pages.flatMap((page) => page.check_runs) };
     }
     if (/^check-suites\/\d+$/.test(path) && pages.length === 1
-      && isRecord(pages[0])) return pages[0];
+      && isRecord(pages[0]) && path === `check-suites/${pages[0].id}`) return pages[0];
   }
   throw new Error(`Unexpected GitHub API response for ${path}`);
 }

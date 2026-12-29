@@ -299,3 +299,8 @@ test('rejects a malformed API item even on a later page containing valid records
     }
   }
 });
+
+test('rejects a check suite returned for a different check suite ID', async () => {
+  const execute = async () => ({ stdout: JSON.stringify([{ ...evidence.suite, id: 68 }]) });
+  await assert.rejects(readGithub('check-suites/67', execute), /Unexpected GitHub API response/);
+});
