@@ -1,4 +1,3 @@
-import type { CollectionEntry } from 'astro:content';
 import { describe, expect, it } from 'vitest';
 import { postLink, sortPostsByPublishedAt } from './posts';
 
@@ -8,8 +7,16 @@ describe('post publication order', () => {
       { id: 'oldest', data: { publishedAt: new Date('2026-01-01') } },
       { id: 'newest', data: { publishedAt: new Date('2026-01-03') } },
       { id: 'middle', data: { publishedAt: new Date('2026-01-02') } },
-    ] as CollectionEntry<'posts'>[];
+    ];
     expect(sortPostsByPublishedAt(posts).map((post) => post.id)).toEqual(['newest', 'middle', 'oldest']);
+  });
+
+  it('uses the instant of publication for articles posted on the same Japanese date', () => {
+    const posts = Object.freeze([
+      { id: 'before', data: { publishedAt: new Date('2026-01-01T23:58:00+09:00') } },
+      { id: 'after', data: { publishedAt: new Date('2026-01-01T14:59:00Z') } },
+    ]);
+    expect(sortPostsByPublishedAt(posts).map(({ id }) => id)).toEqual(['after', 'before']);
   });
 });
 
