@@ -36,4 +36,13 @@ describe('indexPostTags', () => {
 
     expect(tagGroups.map(({ tag }) => tag.slug)).toEqual(['development', 'custom-a', 'custom-z', 'essay']);
   });
+
+  it('counts a local article and a Zenn article with the same slug separately', () => {
+    const posts = [
+      { id: 'same-slug', collection: 'zenn', data: { tags: ['testing'] } },
+      { id: 'same-slug', collection: 'posts', data: { tags: ['testing'] } },
+    ];
+    const { tagGroups } = indexPostTags(posts, tagDefinitions);
+    expect(tagGroups[0].posts.map(({ collection }) => collection)).toEqual(['zenn', 'posts']);
+  });
 });
