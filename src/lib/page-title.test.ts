@@ -14,4 +14,9 @@ describe('getPageTitle', () => {
   it('uses the site name when the page title is empty', () => {
     expect(getPageTitle('')).toBe(site.name);
   });
+
+  it('ignores surrounding whitespace but keeps spaces inside a title', () => {
+    expect(getPageTitle(' 　\t ')).toBe(site.name);
+    expect(getPageTitle('　Web  API の紹介\n')).toBe(`Web  API の紹介 | ${site.name}`);
+  });
 });

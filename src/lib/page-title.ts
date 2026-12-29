@@ -1,5 +1,6 @@
 import { site } from '../config/site';
 
 export function getPageTitle(title?: string): string {
-  return title ? `${title} | ${site.name}` : site.name;
+  const trimmed = title?.trim();
+  return trimmed ? `${trimmed} | ${site.name}` : site.name;
 }
