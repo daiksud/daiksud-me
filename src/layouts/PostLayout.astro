@@ -71,6 +71,7 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
 
 <style>
   .post-pane {
+    grid-template-columns: minmax(0, 1fr);
     padding: 1.5rem;
 
     @media (max-width: 640px) {
@@ -111,6 +112,8 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
 
   .post-header {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     width: 100%;
     padding-block: 1rem 1.5rem;
     border-bottom: 1px solid var(--border);
@@ -193,6 +196,7 @@ const hasUpdatedAt = updatedAt && updatedAt.getTime() !== publishedAt.getTime();
   }
 
   .post-content {
+    overflow-wrap: anywhere;
     width: 100%;
     min-width: 0;
     padding-block: 2rem 1rem;
