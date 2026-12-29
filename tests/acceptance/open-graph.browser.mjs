@@ -34,6 +34,8 @@ async function checkPreview(page, base, path, post) {
     return {
       pageTitles: [...head.querySelectorAll('title')].map((node) => node.textContent),
       pageDescriptions: [...head.querySelectorAll('meta[name="description"]')].map((node) => node.content),
+      published: [...head.querySelectorAll('meta[property="article:published_time"]')].map((node) => node.content),
+      cards: [...head.querySelectorAll('meta[name="twitter:card"]')].map((node) => node.content),
       siteName: value('site_name'), locale: value('locale'),
       url: value('url'), title: value('title'), description: value('description'), type: value('type'),
       image: value('image'), alt: value('image:alt'), mime: value('image:type'),
@@ -52,6 +54,11 @@ async function checkPreview(page, base, path, post) {
   if (post) {
     assert.equal(meta.title, `${post.title} | daiksud.me`, `OG-01 article title ${path}`);
     assert.equal(meta.description, post.description, `OG-01 article summary ${path}`);
+    assert.deepEqual(meta.cards, ['summary_large_image'], `OG-01 article card ${path}`);
+    // RSS dates are precise to the second even when the source contains milliseconds.
+    assert.equal(meta.published.length, 1, `OG-01 single publication time ${path}`);
+    assert.equal(Math.floor(Date.parse(meta.published[0]) / 1000), Date.parse(post.date) / 1000,
+      `OG-01 publication time agrees with RSS ${path}`);
     assert.notEqual(imagePath, '/og-image.png', `OG-02 article image ${path}`);
     if (imagePath.startsWith('/og/')) {
       assert.equal(imagePath, `/og${path}.png`, 'OG-02 generated image matches the article');
@@ -59,6 +66,8 @@ async function checkPreview(page, base, path, post) {
       assert.deepEqual(dimensions, ['1200', '630'], 'OG-02 generated image dimensions');
     }
   } else {
+    assert.deepEqual(meta.published, [], `OG-01 no publication time on website ${path}`);
+    assert.deepEqual(meta.cards, [], `OG-01 no article card on website ${path}`);
     assert.equal(meta.title, websiteTitles.get(path), `OG-01 website title ${path}`);
     assert.equal(imagePath, '/og-image.png', `OG-02 shared brand image ${path}`);
     assert.equal(meta.mime, 'image/png', `OG-02 brand image type ${path}`);
