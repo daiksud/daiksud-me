@@ -108,4 +108,9 @@ describe('Zenn articles', () => {
     expect(read('published_at: 2026-01-01', text)?.description).toBe(text);
     expect(read('published_at: 2026-01-01', text + '続き')?.description).toBe(text + '…');
   });
+
+  it.each(['', 'published: "false"', 'published: 1'])('identifies a missing or non-boolean publication flag (%s)', (flag) => {
+    const markdown = '---\ntitle: 未公開\n' + flag + '\n---\n';
+    expect(() => parseZennArticle('article.md', markdown, now)).toThrow(/article\.md.*published/);
+  });
 });
