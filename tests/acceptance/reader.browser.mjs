@@ -180,6 +180,8 @@ try {
       assert.equal(new URL(page.url()).pathname + new URL(page.url()).hash, tagHref, 'TAG-01 tag route');
       const group = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: tagName, exact: true }) });
       assert.equal(await group.count(), 1, 'TAG-01 tag destination');
+      assert.ok(await group.evaluate((node) => node === document.activeElement),
+        'TAG-01 keyboard focus follows the selected tag');
       const listedPost = group.getByRole('list').getByRole('link').first();
       const listedHref = await listedPost.getAttribute('href');
       if (listedHref.startsWith('https://')) {
