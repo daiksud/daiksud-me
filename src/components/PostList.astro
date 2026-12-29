@@ -47,6 +47,7 @@ const Heading = headingLevel;
 <style>
   .post-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
 
     .post-list-item {
       border-bottom: 1px solid var(--border);
@@ -59,6 +60,8 @@ const Heading = headingLevel;
 
   .post-summary {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: 0.65rem;
     padding-block: 1.5rem;
 

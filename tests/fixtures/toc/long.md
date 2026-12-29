@@ -1,6 +1,6 @@
 ---
 title: LongOutlineWithAnUnbrokenTechnicalTermInTheArticleHeadingAndNoHyphens
-description: Long labels stay inside the article.
+description: LongSummaryWithAnUnbrokenTechnicalTermThatShouldNotWidenTheEntireListOnMobileDevices
 publishedAt: 2026-01-01
 ---
 

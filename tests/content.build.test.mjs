@@ -424,6 +424,9 @@ it('TOC-04 keeps long outlines readable within mobile and desktop viewports', as
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ javaScriptEnabled: false });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(server.url + '/posts');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     for (const width of [320, 390, 999, 1000, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(server.url + '/' + slug);
