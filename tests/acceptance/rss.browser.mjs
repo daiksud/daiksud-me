@@ -25,7 +25,13 @@ export async function checkFooterFeed(page, base) {
   assert.equal(feed.link, 'https://daiksud.me', 'RSS-06 feed keeps production origin');
   assert.deepEqual(feed.self, [{ href: 'https://daiksud.me/rss.xml', type: 'application/rss+xml' }],
     'RSS-05 channel identifies the production feed');
+  const seen = new Set();
+  let previous;
   for (const item of feed.items) {
+    assert.ok(!seen.has(item.guid), `RSS-01 duplicate item: ${item.guid}`);
+    seen.add(item.guid);
+    if (previous) assert.ok(previous.date >= item.date, `RSS-01 ${previous.link} appears before newer article ${item.link}`);
+    previous = item;
     assert.match(item.link, /^https:\/\/(?:daiksud\.me\/[^/?#]+|zenn\.dev\/daiksud\/articles\/[a-z0-9_-]+)$/,
       'RSS-05 article URL belongs to the site or its Zenn author');
     assert.equal(item.guid, item.link, 'RSS-05 production article identity');
