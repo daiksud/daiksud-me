@@ -155,6 +155,16 @@ class ApprovalWorkflowTests(unittest.TestCase):
                 data[target][0]["user"]["login"] = "other-user"
                 self.withheld(execute(data))
 
+    def test_thumbs_up_must_belong_to_codex_even_across_reaction_pages(self):
+        data = fixture()
+        data["reactions"] = [
+            {"user": {"login": "other-user"}, "content": "+1"},
+            {"user": {"login": BOT}, "content": "eyes"},
+        ]
+        self.withheld(execute(data))
+        data["reactions"].extend(fixture()["reactions"])
+        self.approved(execute(data))
+
     def test_setup_notice_cannot_replace_summary(self):
         data = fixture()
         data["comments"][0]["body"] = "To use Codex here, create an environment."
