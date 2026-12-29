@@ -34,6 +34,12 @@ const { tags, class: className } = Astro.props;
       max-width: 100%;
       overflow-wrap: anywhere;
       display: inline-block;
+
+      @media (pointer: coarse) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
       border: 1px solid var(--tone);
       border-radius: 4px;
       padding: 0.2rem 0.55rem;
