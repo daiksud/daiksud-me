@@ -113,4 +113,9 @@ describe('Zenn articles', () => {
     const markdown = '---\ntitle: 未公開\n' + flag + '\n---\n';
     expect(() => parseZennArticle('article.md', markdown, now)).toThrow(/article\.md.*published/);
   });
+
+  it('uses the title when only non-text blocks are available for the summary', () => {
+    const body = ['## 見出し', '![図](diagram.png)', '~~~js\nalert(1)\n~~~'].join('\n\n');
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('Zenn の記事');
+  });
 });
