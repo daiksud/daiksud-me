@@ -3,7 +3,8 @@ import { parseFeed } from './rss.browser.mjs';
 
 export async function checkSharedPreview(page, base) {
   await checkPreview(page, base, '/');
-  const response = await page.request.get(new URL('/rss.xml', base).href);
+  const response = await page.request.get(new URL('/rss.xml', base).href, { maxRedirects: 0 });
+  assert.equal(response.status(), 200, 'OG-01 feed for shared article discovery');
   const feed = await parseFeed(page, await response.text());
   const localArticles = feed.items.filter((item) => new URL(item.link).origin === 'https://daiksud.me');
   assert.ok(localArticles.length > 0, 'OG-01 local articles to check');
@@ -13,7 +14,7 @@ export async function checkSharedPreview(page, base) {
 }
 
 async function checkPreview(page, base, path, post) {
-  const response = await page.request.get(new URL(`${path}?shared=1#preview`, base).href);
+  const response = await page.request.get(new URL(`${path}?shared=1#preview`, base).href, { maxRedirects: 0 });
   assert.equal(response.status(), 200, `OG-01 shared page ${path}`);
   if (new URL(base).protocol === 'https:') {
     assert.match(response.headers()['x-robots-tag'], /\bnoindex\b/i, 'OG-01 hosting preserves noindex');
@@ -52,7 +53,7 @@ async function checkPreview(page, base, path, post) {
   }
   const hosted = new URL(base);
   hosted.pathname = imagePath;
-  const image = await page.request.get(hosted.href);
+  const image = await page.request.get(hosted.href, { maxRedirects: 0 });
   assert.equal(image.status(), 200, `OG-02 served image ${imagePath}`);
   assert.match(meta.mime, /^image\/(png|jpeg|webp|gif)$/, 'OG-02 supported image type');
   assert.equal(image.headers()['content-type'].split(';')[0], meta.mime, `OG-02 hosted media type ${imagePath}`);
