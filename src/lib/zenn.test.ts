@@ -118,4 +118,11 @@ describe('Zenn articles', () => {
     const body = ['## 見出し', '![図](diagram.png)', '~~~js\nalert(1)\n~~~'].join('\n\n');
     expect(read('published_at: 2026-01-01', body)?.description).toBe('Zenn の記事');
   });
+
+  it('accepts the final scheduled minute on a valid leap day in Japan', () => {
+    const date = 'published_at: 2024-02-29 23:59';
+    const release = new Date('2024-02-29T14:59:00Z');
+    expect(read(date, '本文', new Date(release.getTime() - 1))).toBeUndefined();
+    expect(read(date, '本文', release)?.publishedAt).toEqual(release);
+  });
 });
