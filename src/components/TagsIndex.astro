@@ -122,6 +122,11 @@ const description = 'タグごとに新しい記事から探せます。';
     a {
       display: inline-block;
       max-width: 100%;
+      @media (pointer: coarse) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
       color: var(--tone);
       border: 1px solid var(--tone);
       border-radius: 4px;
@@ -190,6 +195,10 @@ const description = 'タグごとに新しい記事から探せます。';
 
     .tag-post-list a {
       min-height: 36px;
+
+      @media (pointer: coarse) {
+        min-height: 44px;
+      }
     }
   }
 </style>
