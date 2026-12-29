@@ -36,7 +36,9 @@ export async function checkNotFound(browser, base, width) {
         const link = recovery.getByRole('link', { name, exact: true });
         assert.equal(await link.getAttribute('href'), target, 'NOTFOUND-02 root-relative recovery');
         assert.equal(await link.getAttribute('target'), null, 'NOTFOUND-02 same-tab recovery');
-        for (let step = 0; step < 40 && !await link.evaluate((node) => node === document.activeElement); step++) {
+        // The desktop sidebar grows with the tag catalog.
+        const tabLimit = await page.locator('a[href], button, summary, [tabindex]').count() + 1;
+        for (let step = 0; step < tabLimit && !await link.evaluate((node) => node === document.activeElement); step++) {
           await page.keyboard.press('Tab');
         }
         assert.ok(await link.evaluate((node) => {
