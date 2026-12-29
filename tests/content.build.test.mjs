@@ -516,7 +516,11 @@ A note stays available.[^note]
     for (const javaScriptEnabled of [false, true]) {
       const context = await browser.newContext({ javaScriptEnabled });
       try {
-        await context.route('https://platform.x.com/widgets.js', (route) => route.abort());
+        const widgetRequests = [];
+        await context.route('https://platform.x.com/widgets.js', (route) => {
+          widgetRequests.push(route.request().headers());
+          return route.abort();
+        });
         const page = await context.newPage();
         for (const width of [390, 1440]) {
           await page.setViewportSize({ width, height: 900 });
@@ -537,6 +541,8 @@ A note stays available.[^note]
           expect(await page.getByText('A footnote stays readable.', { exact: false }).count()).toBeGreaterThan(0);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         }
+        if (javaScriptEnabled) expect(widgetRequests.length).toBeGreaterThan(0);
+        for (const headers of widgetRequests) expect(headers.referer).toBeUndefined();
         // These attributes and the script URL are the public X embed contract.
         expect(await page.locator('blockquote.twitter-tweet a').evaluateAll((links) => links.map((link) => link.href))).toEqual([
           'https://x.com/t_wada/status/904916106153828352', 'https://x.com/example/status/123',

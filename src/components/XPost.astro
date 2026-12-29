@@ -13,4 +13,4 @@ locals.xWidgetsIncluded = true;
   <slot />
   <a href={url} target="_blank" rel="noopener">Xで投稿を見る</a>
 </blockquote>
-{includeWidgets && <script is:inline async src="https://platform.x.com/widgets.js" charset="utf-8"></script>}
+{includeWidgets && <script is:inline async referrerpolicy="no-referrer" src="https://platform.x.com/widgets.js" charset="utf-8"></script>}
