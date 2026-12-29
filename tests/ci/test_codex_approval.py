@@ -422,11 +422,14 @@ class ApprovalWorkflowTests(unittest.TestCase):
                 self.assertEqual(result["code"], 1, result)
                 self.assertEqual(result["writes"], [])
 
-    def test_unconfirmed_approval_is_reported_as_failure(self):
+    def test_unconfirmed_approval_is_not_retried_or_reported_as_approved(self):
         for response in ({"state": "PENDING"}, [], {"state": "APPROVED"}, {"state": "APPROVED", "commit_id": "b" * 40}):
             with self.subTest(response=response):
                 result = execute(fixture(), response=response)
                 self.assertEqual(result["code"], 1, result)
+                self.assertEqual(len(result["writes"]), 1)
+                self.assertIn("Failed", result["summary"])
+                self.assertNotIn("Approved", result["summary"])
                 self.assertNotIn("Codex approval: Approved", result["output"])
 
     def test_missing_step_summary_file_does_not_change_decision(self):
