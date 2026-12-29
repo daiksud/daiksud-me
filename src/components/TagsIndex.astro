@@ -35,6 +35,7 @@ const description = 'タグごとに新しい記事から探せます。';
         </div>
       </header>
 
+      {tagGroups.length === 0 && <p class="tags-empty">タグの付いた記事はまだありません。</p>}
       <ul class="tags-index-list">
         {tagGroups.map(({ tag, posts }) => (
           <li id={`tag-${tag.slug}`} class="tag-group" data-tone={tag.tone}>
@@ -84,6 +85,12 @@ const description = 'タグごとに新しい記事から探せます。';
   .tags-index-commands {
     display: grid;
     gap: 0.35rem;
+  }
+
+  .tags-empty {
+    padding-block: 1.5rem;
+    color: var(--muted);
+    font-family: var(--sans);
   }
 
   .tags-index-list {
