@@ -30,6 +30,20 @@ function publicationDate(value: string | undefined) {
 function plainText(node: MdastNode): string {
   if (node.type === 'text' || node.type === 'inlineCode') return node.value;
   if (node.type === 'break') return '\n';
+  if (node.type === 'paragraph') {
+    // Only an unescaped @ at column one followed by a link on its own line is an embed.
+    let text = '';
+    for (const [index, child] of node.children.entries()) {
+      const next = node.children[index + 1];
+      const endsLine = !next || next.type === 'break' || (next.type === 'text' && /^\r?\n/.test(next.value));
+      if (child.type === 'link' && child.position?.start.column === 2 && text.endsWith('@') && endsLine) {
+        text = text.slice(0, -1);
+      } else {
+        text += plainText(child);
+      }
+    }
+    return text;
+  }
   return 'children' in node ? node.children.map(plainText).join('') : '';
 }
 
