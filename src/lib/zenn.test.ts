@@ -16,6 +16,12 @@ ${body}`;
 }
 
 describe('Zenn articles', () => {
+  it('keeps prose after a URL on a hard-broken line and omits a standalone card', () => {
+    const body = '設定手順  \nhttps://example.com を開いて設定を確認します。\n\nhttps://example.com/card';
+    expect(read('published_at: 2026-01-01', body)?.description)
+      .toBe('設定手順 https://example.com を開いて設定を確認します。');
+  });
+
   it('includes a date-only publication at midnight in Japan and honors scheduled minutes', () => {
     expect(read('published_at: 2026-05-01')).toEqual({
       id: 'test-article', title: 'Zenn の記事', description: '本文',
@@ -47,5 +53,10 @@ describe('Zenn articles', () => {
   it('shortens long excerpts without splitting a surrogate pair', () => {
     const text = 'あ'.repeat(99) + '📚';
     expect(read('published_at: 2026-01-01', text + '続き')?.description).toBe(text + '…');
+  });
+
+  it('keeps the body between Zenn directives separated by hard line breaks', () => {
+    const body = ['導入', ':::message', '注意書き', ':::'].join('  \n');
+    expect(read('published_at: 2026-01-01', body)?.description).toBe('導入 注意書き');
   });
 });

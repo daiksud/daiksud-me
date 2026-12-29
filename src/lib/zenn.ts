@@ -29,14 +29,15 @@ function publicationDate(value: string | undefined) {
 
 function plainText(node: MdastNode): string {
   if (node.type === 'text' || node.type === 'inlineCode') return node.value;
-  if (node.type === 'break') return ' ';
+  if (node.type === 'break') return '\n';
   return 'children' in node ? node.children.map(plainText).join('') : '';
 }
 
 function excerpt(nodes: MdastNode[]) {
   const text = nodes.filter((node) => node.type === 'paragraph')
     .map(plainText).join('\n')
-    .replace(/^(?:[:]{3,}|@\[|https?:\/\/).*$/gm, '')
+    .replace(/^(?:[:]{3,}|@\[).*$/gm, '')
+    .replace(/^https?:\/\/\S+[ \t]*$/gm, '')
     .replace(/\s+/g, ' ').trim();
   const characters = Array.from(text);
   return characters.length > 100 ? characters.slice(0, 100).join('').trimEnd() + '…' : text;
