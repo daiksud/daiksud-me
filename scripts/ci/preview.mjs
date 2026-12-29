@@ -11,6 +11,10 @@ function isRecordList(value) {
   return Array.isArray(value) && value.every(isRecord);
 }
 
+function validId(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
 export async function readGithub(path, execute = promisify(execFile)) {
   let pages;
   try {
@@ -26,13 +30,16 @@ export async function readGithub(path, execute = promisify(execFile)) {
     throw new Error(`GitHub API ${path}: ${reason}`);
   }
   if (Array.isArray(pages) && pages.length) {
-    if (/^deployments(?:\?|\/\d+\/statuses(?:\?|$)|$)/.test(path) && pages.every(isRecordList)) return pages.flat();
+    if (/^deployments(?:\?|$)/.test(path) && pages.every(isRecordList)
+      && pages.every((page) => page.every((deployment) => validId(deployment.id)))) return pages.flat();
+    if (/^deployments\/\d+\/statuses(?:\?|$)/.test(path) && pages.every(isRecordList)) return pages.flat();
     if (/^commits\/[0-9a-f]{40}\/check-runs(?:\?|$)/.test(path)
-      && pages.every((page) => isRecordList(page?.check_runs))) {
+      && pages.every((page) => isRecordList(page?.check_runs)
+        && page.check_runs.every((check) => !check.check_suite || validId(check.check_suite.id)))) {
       return { check_runs: pages.flatMap((page) => page.check_runs) };
     }
     if (/^check-suites\/\d+$/.test(path) && pages.length === 1
-      && isRecord(pages[0]) && path === `check-suites/${pages[0].id}`) return pages[0];
+      && isRecord(pages[0]) && validId(pages[0].id) && path === `check-suites/${pages[0].id}`) return pages[0];
   }
   throw new Error(`Unexpected GitHub API response for ${path}`);
 }
