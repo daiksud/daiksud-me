@@ -73,6 +73,10 @@ try {
       assert.equal((await heading.innerText()).trim(), title, 'POST-01 post title');
       const article = main.getByRole('article', { name: title, exact: true });
       assert.ok(await article.isVisible(), 'POST-04 accessible article');
+      const missingTargets = await article.evaluate((element) =>
+        [...element.querySelectorAll('a[href^="#"]')].map((link) => link.getAttribute('href'))
+          .filter((href) => href.length > 1 && !document.getElementById(decodeURIComponent(href.slice(1)))));
+      assert.deepEqual(missingTargets, [], `Article links resolve on ${href}`);
       const mainBox = await main.boundingBox();
       const articleBox = await article.boundingBox();
       const outline = main.getByRole('complementary', { name: 'この記事の目次', exact: true });
