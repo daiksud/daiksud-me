@@ -34,6 +34,11 @@ try {
     const main = page.getByRole('main');
     const checkSharedNavigation = async () => {
       await checkFeedDiscovery(page);
+      const currentPath = new URL(page.url()).pathname;
+      const active = await navigation.locator('a[aria-current="page"]').evaluateAll(
+        (links) => links.map((link) => link.getAttribute('href')));
+      assert.deepEqual(active, ['/', '/posts', '/tags', '/profile'].includes(currentPath) ? [currentPath] : [],
+        `NAV-01 current navigation matches ${currentPath}`);
       const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
       for (const role of ['banner', 'contentinfo']) {
         const box = await page.getByRole(role).boundingBox();
