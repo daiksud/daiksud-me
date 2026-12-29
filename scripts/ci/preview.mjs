@@ -24,13 +24,14 @@ export async function waitForPreview(read, source, {
   timeoutMs = 600_000, intervalMs = 10_000, now = Date.now, pause = delay,
 } = {}) {
   const started = now();
-  while (true) {
+  do {
     const evidence = await findPreview(read, source);
     if (evidence) return evidence;
     const remaining = timeoutMs - (now() - started);
-    if (remaining <= 0) throw new Error('Preview readiness timed out without matching successful evidence');
+    if (remaining <= 0) break;
     await pause(Math.min(intervalMs, remaining));
-  }
+  } while (now() - started < timeoutMs);
+  throw new Error('Preview readiness timed out without matching successful evidence');
 }
 
 function linksToBuild(check, status) {
