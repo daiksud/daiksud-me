@@ -40,7 +40,13 @@ function buildOptions(projectDir) {
 }
 
 function buildProject(projectDir) {
-  execFileSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
+  const started = performance.now();
+  try {
+    execFileSync(process.execPath, [astroCli, 'build'], { ...buildOptions(projectDir), timeout: 60_000 });
+  } catch (error) {
+    const elapsed = Math.round(performance.now() - started);
+    throw new Error(`Fixture build failed after ${elapsed}ms in ${projectDir}\n${error.stdout ?? ''}`, { cause: error });
+  }
 }
 
 it('RSS-03 preserves Japanese and XML-sensitive title and summary text', async () => {
