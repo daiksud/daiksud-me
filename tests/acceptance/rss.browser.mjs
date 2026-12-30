@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkIndexingHeader } from './indexing.browser.mjs';
 
 export async function checkFooterFeed(page, base) {
   const link = page.getByRole('contentinfo').getByRole('link', { name: 'RSS', exact: true });
@@ -20,6 +21,7 @@ export async function checkFooterFeed(page, base) {
   assert.match(response.headers()['content-type'], /^(application\/(rss\+xml|xml)|text\/xml)(;|$)/i, 'RSS-06 XML media type');
   // Chromium can transcode an RSS navigation without an HTTP charset as Windows-1252.
   const xml = await page.request.get(response.url());
+  checkIndexingHeader(xml);
   assert.equal(xml.status(), 200, 'RSS-01 feed is available');
   const feed = await parseFeed(page, await xml.text());
   assert.equal(feed.link, 'https://daiksud.me', 'RSS-06 feed keeps production origin');

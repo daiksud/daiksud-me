@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import { checkIndexingHeader } from './indexing.browser.mjs';
 import { parseFeed } from './rss.browser.mjs';
 
 const websiteTitles = new Map([
@@ -21,9 +22,7 @@ export async function checkSharedPreview(page, base) {
 async function checkPreview(page, base, path, post) {
   await using response = await page.request.get(new URL(`${path}?shared=1#preview`, base).href, { maxRedirects: 0 });
   assert.equal(response.status(), 200, `OG-01 shared page ${path}`);
-  if (new URL(base).protocol === 'https:') {
-    assert.match(response.headers()['x-robots-tag'], /\bnoindex\b/i, 'OG-01 hosting preserves noindex');
-  }
+  checkIndexingHeader(response);
   const meta = await page.evaluate((html) => {
     const document = new DOMParser().parseFromString(html, 'text/html');
     const { head } = document;
@@ -33,6 +32,7 @@ async function checkPreview(page, base, path, post) {
       return nodes[0].content;
     }
     return {
+      robots: [...head.querySelectorAll('meta[name="robots" i], meta[name="googlebot" i]')].map((node) => node.content),
       pageTitles: [...head.querySelectorAll('title')].map((node) => node.textContent),
       pageDescriptions: [...head.querySelectorAll('meta[name="description"]')].map((node) => node.content),
       published: [...head.querySelectorAll('meta[property="article:published_time"]')].map((node) => node.content),
@@ -43,6 +43,7 @@ async function checkPreview(page, base, path, post) {
       width: value('image:width'), height: value('image:height'),
     };
   }, await response.text());
+  assert.doesNotMatch(meta.robots.join(','), /\b(?:noindex|none)\b/i, `Indexing blocked by HTML: ${path}`);
   assert.deepEqual(meta.pageTitles, [meta.title], `OG-01 title agrees with HTML ${path}`);
   assert.deepEqual(meta.pageDescriptions, [meta.description], `OG-01 description agrees with HTML ${path}`);
   assert.equal(meta.siteName, 'daiksud.me', `OG-01 site identity ${path}`);
@@ -81,6 +82,7 @@ async function checkPreview(page, base, path, post) {
   hosted.pathname = imagePath;
   await using image = await page.request.get(hosted.href, { maxRedirects: 0 });
   assert.equal(image.status(), 200, `OG-02 served image ${imagePath}`);
+  checkIndexingHeader(image);
   assert.match(meta.mime, /^image\/(png|jpeg|webp|gif)$/, 'OG-02 supported image type');
   assert.equal(image.headers()['content-type'].split(';')[0], meta.mime, `OG-02 hosted media type ${imagePath}`);
   const body = await image.body();

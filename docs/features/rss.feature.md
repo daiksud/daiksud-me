@@ -59,4 +59,4 @@ description: 読者が要約フィードを見つけ、安定した本番URLで�
 
 ### 検証範囲
 
-フィクスチャによる結合テストでは、独立したコンテンツと解析したXMLを使ってRSS-01〜RSS-04を検証します。共通の読者の操作では、ローカルと照合済みのPreviewビルドでRSS-05とRSS-06を検証します。デプロイ先の応答では `X-Robots-Tag: noindex` も確認します。ローカルのテストサーバーはCloudflareのヘッダーを再現しません。本番の検証には `https://daiksud.me/rss.xml` を使用します。本番オリジンを設定しても、DNSやCloudflareのカスタムドメインは設定されません。
+フィクスチャによる結合テストでは、独立したコンテンツと解析したXMLを使ってRSS-01〜RSS-04を検証します。共通の読者の操作では、ローカルと照合済みのPreviewビルドでRSS-05とRSS-06を検証します。RSS の応答は本番では `noindex` がなく、Preview では `X-Robots-Tag: noindex` があることを確認します。ローカルのテストサーバーはCloudflareのヘッダーを再現しません。本番の検証には `https://daiksud.me/rss.xml` を使用します。本番オリジンを設定しても、DNSやCloudflareのカスタムドメインは設定されません。

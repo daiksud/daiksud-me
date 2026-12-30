@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkIndexingHeader } from './indexing.browser.mjs';
 
 export async function checkNotFound(browser, base, width) {
   const context = await browser.newContext({
@@ -13,9 +14,7 @@ export async function checkNotFound(browser, base, width) {
         assert.equal(response.request().redirectedFrom(), null, 'NOTFOUND-01 no error-page redirect');
         assert.equal(page.url(), new URL(path, base).href, 'NOTFOUND-01 missing URL is preserved');
         assert.match(response.headers()['content-type'] ?? '', /text\/html/, 'NOTFOUND-01 HTML response');
-        if (new URL(base).protocol === 'https:') {
-          assert.match(response.headers()['x-robots-tag'] ?? '', /\bnoindex\b/, 'NOTFOUND-01 hosted noindex policy');
-        }
+        checkIndexingHeader(response);
         assert.equal(await page.locator('head link[rel="canonical"]').count(), 0, 'missing URLs have no canonical target');
         const main = page.getByRole('main');
         assert.ok(await main.getByRole('heading', { name: '404 — ページが見つかりません', level: 1, exact: true }).isVisible());
