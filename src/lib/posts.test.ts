@@ -29,11 +29,19 @@ describe('post publication order', () => {
 });
 
 describe('article links', () => {
-  it('resolves identical slugs by their origin and opens only Zenn in another tab', () => {
+  it('resolves identical slugs by their origin and opens external articles in another tab', () => {
     const id = 'same-slug';
     expect(postLink({ id, collection: 'posts' })).toEqual({ href: '/same-slug' });
     expect(postLink({ id, collection: 'zenn' })).toEqual({
       href: 'https://zenn.dev/daiksud/articles/same-slug',
+      target: '_blank',
+      rel: 'noopener',
+    });
+  });
+
+  it('preserves every digit of the X status ID in the external link', () => {
+    expect(postLink({ id: '2138168137518657897', collection: 'x' })).toEqual({
+      href: 'https://x.com/daiksud/status/2138168137518657897',
       target: '_blank',
       rel: 'noopener',
     });

@@ -10,3 +10,5 @@ catalog:
       tone: purple
     - slug: zenn
       tone: blue
+    - slug: x
+      tone: muted

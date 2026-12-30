@@ -54,7 +54,7 @@ const description = 'タグごとに新しい記事から探せます。';
                   <PostDate post={post} />
                   <a {...postLink(post)}>
                     <span>{post.data.title}</span>
-                    {post.collection === 'zenn' && <Icon name="external" size={16} />}
+                    {post.collection !== 'posts' && <Icon name="external" size={16} />}
                   </a>
                 </li>
               ))}

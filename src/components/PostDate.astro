@@ -1,5 +1,6 @@
 ---
 import type { BlogContent } from '../lib/content';
+import { profile } from '../config/site';
 import { formatDate, formatIsoDate } from '../lib/date';
 import BrandLogo from './BrandLogo.astro';
 
@@ -13,6 +14,9 @@ const { post } = Astro.props;
   <time datetime={formatIsoDate(post.data.publishedAt)}>{formatDate(post.data.publishedAt)}</time>
   {post.collection === 'zenn' && (
     <span lang="en"><BrandLogo name="zenn" size={15} />Zenn</span>
+  )}
+  {post.collection === 'x' && (
+    <a href={`${profile.xUrl}/articles`} target="_blank" rel="noopener">X記事</a>
   )}
 </div>
 

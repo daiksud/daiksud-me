@@ -18,7 +18,7 @@ description: 読者が要約フィードを見つけ、安定した本番URLで�
 - And: 一覧に掲載される各記事が、公開日の新しい順で1回ずつ現れる
 - And: 各項目にタイトル、要約、最初の公開日、記事への絶対リンクが含まれる
 - And: 各項目に、サイトに表示するタグが重複のないカテゴリとして含まれる
-- And: 記事のリンクとGUIDはサイト内記事では `https://daiksud.me/<slug>`、Zenn記事では `https://zenn.dev/daiksud/articles/<slug>` を使用する
+- And: 記事のリンクとGUIDには、掲載元に応じて `https://daiksud.me/<slug>`、`https://zenn.dev/daiksud/articles/<slug>`、`https://x.com/daiksud/status/<id>` を使用する
 - And: フィードには記事のHTML全文ではなく要約を含める
 
 #### Scenario: RSS-02 要約が変わっても識別子を維持する

@@ -32,7 +32,7 @@ const Heading = headingLevel;
             <Heading id={titleId} class="post-summary-title">
               <a {...postLink(post)}>
                 <span>{post.data.title}</span>
-                <Icon name={post.collection === 'zenn' ? 'external' : 'arrow'} size={18} />
+                <Icon name={post.collection === 'posts' ? 'arrow' : 'external'} size={18} />
               </a>
             </Heading>
             <p class="post-summary-description">{post.data.description}</p>

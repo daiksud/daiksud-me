@@ -34,8 +34,8 @@ export async function checkFooterFeed(page, base) {
     seen.add(item.guid);
     if (previous) assert.ok(previous.date >= item.date, `RSS-01 ${previous.link} appears before newer article ${item.link}`);
     previous = item;
-    assert.match(item.link, /^https:\/\/(?:daiksud\.me\/[^/?#]+|zenn\.dev\/daiksud\/articles\/[a-z0-9_-]+)$/,
-      'RSS-05 article URL belongs to the site or its Zenn author');
+    assert.match(item.link, /^https:\/\/(?:daiksud\.me\/[^/?#]+|zenn\.dev\/daiksud\/articles\/[a-z0-9_-]+|x\.com\/daiksud\/status\/\d+)$/,
+      'RSS-05 article URL belongs to the site or its author on Zenn or X');
     assert.equal(item.guid, item.link, 'RSS-05 production article identity');
   }
   await page.goto(base);
@@ -60,6 +60,7 @@ export async function checkFixtureFeed(page, base, { empty = false } = {}) {
   assert.deepEqual(feed.items, empty ? [] : [
     { title: 'フィクスチャーの記事', description: '生成HTMLを検証するための記事。', date: '2026-01-04T00:00:00.000Z', link: 'https://daiksud.me/fixture-post', guid: 'https://daiksud.me/fixture-post', categories: ['development', 'essay', 'fixture-tag'] },
     { title: '外部のテスト記事', description: 'Zenn に掲載した記事の要約です。', date: '2026-01-03T15:05:00.000Z', link: 'https://zenn.dev/daiksud/articles/fixture-zenn-post', guid: 'https://zenn.dev/daiksud/articles/fixture-zenn-post', categories: ['development', 'zenn'] },
+    { title: 'Xのテスト記事', description: 'X に掲載した記事の要約です。', date: '2026-01-03T15:01:00.000Z', link: 'https://x.com/daiksud/status/2012345678901234567', guid: 'https://x.com/daiksud/status/2012345678901234567', categories: ['essay', 'x'] },
     { title: 'second-post', description: '公開記事とは独立したフィクスチャー。', date: '2026-01-03T00:00:00.000Z', link: 'https://daiksud.me/second-post', guid: 'https://daiksud.me/second-post', categories: ['fixture-tag'] },
     { title: 'third-post', description: '公開記事とは独立したフィクスチャー。', date: '2026-01-02T00:00:00.000Z', link: 'https://daiksud.me/third-post', guid: 'https://daiksud.me/third-post', categories: ['fixture-tag'] },
     { title: 'フィクスチャーのプロフィール', description: '共通記事表示を確認するプロフィール。', date: '2026-01-01T00:00:00.000Z', link: 'https://daiksud.me/profile', guid: 'https://daiksud.me/profile', categories: ['development', 'fixture-tag'] },

@@ -106,7 +106,10 @@ afterAll(async () => {
 it.each(['populated', 'empty'])('builds %s content that readers can navigate and read', async (content) => {
   const projectDir = await prepareProject();
   if (content === 'empty') {
+    // Exercise a warm build after the last article is removed.
+    buildProject(projectDir);
     await rm(join(projectDir, 'src/content/posts'), { recursive: true });
+    await writeFile(join(projectDir, 'src/content/x-articles.yaml'), '');
     const articles = join(projectDir, 'src/content/zenn');
     for (const file of await readdir(articles)) {
       if (file.endsWith('.md')) await rm(join(articles, file));
@@ -123,6 +126,17 @@ it.each(['populated', 'empty'])('builds %s content that readers can navigate and
     await server.close();
   }
 }, 120_000);
+
+it.each([
+  ['malformed YAML', "'123':\n  title: AI: Code review\n"],
+  ['invalid status ID', "'../articles': { title: Example, description: Test, publishedAt: '2026-01-01T00:00:00Z' }"],
+])('rejects X article metadata with %s', async (_, source) => {
+  const projectDir = await prepareProject();
+  await writeFile(join(projectDir, 'src/content/x-articles.yaml'), source);
+  const result = spawnSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
+  expect(result.status).toBe(1);
+  expect(result.stdout + result.stderr).toContain('src/content/x-articles.yaml');
+}, 30_000);
 
 describe('tag references during build', () => {
   it('rejects duplicate catalog slugs before rendering conflicting tag groups', async () => {

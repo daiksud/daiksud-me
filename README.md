@@ -8,7 +8,7 @@ description: Astro で動く個人ブログを手元で起動し、記事の執�
 
 [daiksud.me](https://daiksud.me) は、技術の実験や個人プロジェクトについて書く日本語のブログです。
 Astro で Markdown と MDX から静的なページを生成し、Cloudflare Workers で配信します。
-[記事一覧](https://daiksud.me/posts)と [RSS](https://daiksud.me/rss.xml) には [Zenn](https://zenn.dev/daiksud) の記事も公開日順に掲載します。
+[記事一覧](https://daiksud.me/posts)と [RSS](https://daiksud.me/rss.xml) には [Zenn](https://zenn.dev/daiksud) と [X](https://x.com/daiksud/articles) の記事も公開日順に掲載します。
 
 ### 手元でサイトを開く
 
