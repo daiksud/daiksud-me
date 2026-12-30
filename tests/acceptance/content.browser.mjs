@@ -19,7 +19,9 @@ async function checkFixtureZenn(scope) {
 async function checkFixtureX(scope) {
   await checkExternalLink(scope.getByRole('link', { name: 'Xのテスト記事', exact: true }),
     'https://x.com/daiksud/status/2012345678901234567');
-  await checkExternalLink(scope.getByRole('link', { name: 'X記事', exact: true }), 'https://x.com/daiksud/articles');
+  const source = scope.getByRole('link', { name: 'X', exact: true });
+  await checkExternalLink(source, 'https://x.com/daiksud/articles');
+  assert.ok(await source.locator('[data-brand="x"]').isVisible(), 'The X logo is visible in the source link');
   assert.ok(await scope.getByText('2026年1月4日', { exact: true }).isVisible(), 'The publication date uses JST');
 }
 
