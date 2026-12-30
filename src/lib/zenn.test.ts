@@ -125,4 +125,11 @@ describe('Zenn articles', () => {
     expect(read(date, '本文', new Date(release.getTime() - 1))).toBeUndefined();
     expect(read(date, '本文', release)?.publishedAt).toEqual(release);
   });
+
+  it('considers later paragraphs only when they contribute to the excerpt', () => {
+    const text = '例'.repeat(100);
+    const prefix = text + '\n\n## 章\n\n![図](diagram.png)';
+    expect(read('published_at: 2026-01-01', prefix)?.description).toBe(text);
+    expect(read('published_at: 2026-01-01', prefix + '\n\n続き')?.description).toBe(text + '…');
+  });
 });
