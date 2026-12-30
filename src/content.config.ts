@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises';
 import { defineCollection } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { parse } from 'yaml';
 import { loadZennArticles } from './lib/zenn';
 
 const articleDate = z.union([z.date(), z.string().pipe(z.coerce.date())]);
@@ -51,7 +53,17 @@ const zenn = defineCollection({
 });
 
 const x = defineCollection({
-  loader: file('src/content/x-articles.yaml'),
+  loader: async () => {
+    const path = 'src/content/x-articles.yaml';
+    const source = await readFile(path, 'utf8');
+    try {
+      // Preserve long status IDs and ISO timestamps. A cleared file retracts all articles.
+      const entries = parse(source, { intAsBigInt: true }) ?? {};
+      return z.record(z.string(), z.looseObject({})).parse(entries);
+    } catch (error) {
+      throw new Error(`Invalid ${path}: ${error}`, { cause: error });
+    }
+  },
   schema: z.object({
     title: z.string().trim().min(1),
     description: z.string().trim().min(1),
