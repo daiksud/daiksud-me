@@ -37,3 +37,9 @@ it('only includes Markdown files directly inside the articles directory', async 
   await writeFile(join(directory, 'current-post.md'), article);
   expect((await loadZennArticles()).map(({ id }) => id)).toEqual(['current-post']);
 });
+
+it('rejects the entire load and identifies a published article missing its date', async () => {
+  await writeFile(join(directory, 'complete.md'), article);
+  await writeFile(join(directory, 'incomplete.md'), '---\ntitle: 日付なし\npublished: true\n---\n本文');
+  await expect(loadZennArticles()).rejects.toThrow(/incomplete\.md.*published_at/);
+});
