@@ -16,7 +16,9 @@ const { post } = Astro.props;
     <span lang="en"><BrandLogo name="zenn" size={15} />Zenn</span>
   )}
   {post.collection === 'x' && (
-    <a href={`${profile.xUrl}/articles`} target="_blank" rel="noopener">X記事</a>
+    <a href={`${profile.xUrl}/articles`} target="_blank" rel="noopener" lang="en">
+      <BrandLogo name="x" size={15} />X
+    </a>
   )}
 </div>
 
@@ -29,7 +31,7 @@ const { post } = Astro.props;
     color: var(--muted);
     font-size: 0.75rem;
 
-    span {
+    span, a {
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
