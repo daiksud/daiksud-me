@@ -18,6 +18,14 @@ describe('post publication order', () => {
     ]);
     expect(sortPostsByPublishedAt(posts).map(({ id }) => id)).toEqual(['after', 'before']);
   });
+
+  it('keeps the same order across builds when publication times are equal', () => {
+    const publishedAt = new Date('2026-01-01');
+    const a = { id: 'alpha', data: { publishedAt } };
+    const b = { id: 'beta', data: { publishedAt } };
+    expect(sortPostsByPublishedAt([b, a])).toEqual([a, b]);
+    expect(sortPostsByPublishedAt([a, b])).toEqual([a, b]);
+  });
 });
 
 describe('article links', () => {
