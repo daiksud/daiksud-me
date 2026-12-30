@@ -2,6 +2,8 @@ catalog:
   tags:
     - slug: zenn
       tone: blue
+    - slug: x
+      tone: muted
     - slug: astro
       tone: blue
     - slug: cloudflare

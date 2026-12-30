@@ -206,7 +206,8 @@ try {
       assert.equal(await group.count(), 1, 'TAG-01 tag destination');
       assert.ok(await group.evaluate((node) => node === document.activeElement),
         'TAG-01 keyboard focus follows the selected tag');
-      const listedPost = group.getByRole('list').getByRole('link').first();
+      const listedPost = group.getByRole('list').getByRole('link')
+        .and(page.locator('a:not([href="https://x.com/daiksud/articles"])')).first();
       const listedHref = await listedPost.getAttribute('href');
       if (listedHref.startsWith('https://')) {
         assert.ok(feed.items.some((item) => item.link === listedHref), 'TAG-01 external article belongs to the feed');

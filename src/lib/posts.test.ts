@@ -29,7 +29,7 @@ describe('post publication order', () => {
 });
 
 describe('article links', () => {
-  it('resolves identical slugs by their origin and opens only Zenn in another tab', () => {
+  it('resolves identical slugs by their origin and opens external articles in another tab', () => {
     const id = 'same-slug';
     expect(postLink({ id, collection: 'posts' })).toEqual({ href: '/same-slug' });
     expect(postLink({ id, collection: 'zenn' })).toEqual({
@@ -37,5 +37,14 @@ describe('article links', () => {
       target: '_blank',
       rel: 'noopener',
     });
+    expect(postLink({ id: '2138168137518657897', collection: 'x' })).toEqual({
+      href: 'https://x.com/daiksud/status/2138168137518657897',
+      target: '_blank',
+      rel: 'noopener',
+    });
+  });
+
+  it('rejects an X article key that is not a status ID', () => {
+    expect(() => postLink({ id: '../articles', collection: 'x' })).toThrow('Invalid X status ID');
   });
 });

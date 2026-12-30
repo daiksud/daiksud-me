@@ -107,6 +107,7 @@ it.each(['populated', 'empty'])('builds %s content that readers can navigate and
   const projectDir = await prepareProject();
   if (content === 'empty') {
     await rm(join(projectDir, 'src/content/posts'), { recursive: true });
+    await writeFile(join(projectDir, 'src/content/x-articles.yaml'), '{}\n');
     const articles = join(projectDir, 'src/content/zenn');
     for (const file of await readdir(articles)) {
       if (file.endsWith('.md')) await rm(join(articles, file));

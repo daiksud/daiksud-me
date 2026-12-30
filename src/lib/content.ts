@@ -3,9 +3,10 @@ import { sortPostsByPublishedAt } from './posts';
 import { indexPostTags, zennTagSlugs } from './tags';
 
 export async function getBlogContent() {
-  const [posts, zenn, catalog] = await Promise.all([
+  const [posts, zenn, xArticles, catalog] = await Promise.all([
     getCollection('posts'),
     getCollection('zenn'),
+    getCollection('x', ({ data }) => data.publishedAt.getTime() <= Date.now()),
     getEntry('tags', 'catalog'),
   ]);
   if (!catalog) {
@@ -13,11 +14,12 @@ export async function getBlogContent() {
   }
 
   const defined = new Set(catalog.data.tags.map(({ slug }) => slug));
-  const external = zenn.map((post) => ({
+  const zennArticles = zenn.map((post) => ({
     ...post,
     data: { ...post.data, tags: zennTagSlugs(post.data.topics, defined) },
   }));
-  const { taggedPosts, tagGroups } = indexPostTags(sortPostsByPublishedAt([...posts, ...external]), catalog.data.tags);
+  const articles = sortPostsByPublishedAt([...posts, ...zennArticles, ...xArticles]);
+  const { taggedPosts, tagGroups } = indexPostTags(articles, catalog.data.tags);
   const siteTags = tagGroups.map(({ tag }) => tag);
   return { posts: taggedPosts, tagGroups, siteTags };
 }

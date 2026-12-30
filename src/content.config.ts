@@ -50,4 +50,14 @@ const zenn = defineCollection({
   }),
 });
 
-export const collections = { posts, tags, zenn };
+const x = defineCollection({
+  loader: file('src/content/x-articles.yaml'),
+  schema: z.object({
+    title: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+    publishedAt: z.iso.datetime({ offset: true }).pipe(z.coerce.date()),
+    tags: z.array(z.string()).default([]).transform((tags) => [...new Set([...tags, 'x'])]),
+  }),
+});
+
+export const collections = { posts, tags, zenn, x };

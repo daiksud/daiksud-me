@@ -73,6 +73,15 @@ Zenn 上での削除は [Zenn の手順](https://zenn.dev/zenn/articles/zenn-cli
 ZENN_ARTICLES_DIR=/path/to/zenn/articles mise exec -- pnpm run dev
 ```
 
+### X の記事を掲載する
+
+[X の記事一覧](https://x.com/daiksud/articles)から公開済みの記事を開き、[x-articles.yaml](../src/content/x-articles.yaml) に追記します。
+URL の `/status/` に続く数字を引用符で囲んでキーにし、タイトル、要約、時差を含む公開日時、任意のタグを記入します。
+本文や通常のポストは取り込みません。
+
+公開日時を過ぎた次のビルドから、記事のタイトルは原文に、「X記事」は X の記事一覧にリンクします。
+`#x` は自動で付きます。X での変更は自動で同期されないため、修正や削除もこのファイルに反映してください。
+
 ### タグを追加する
 
 まず [src/content/tags.yaml](../src/content/tags.yaml) の `catalog.tags` に使いたいタグがあるか確認します。
