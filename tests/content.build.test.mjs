@@ -106,7 +106,7 @@ afterAll(async () => {
 it.each(['populated', 'empty'])('builds %s content that readers can navigate and read', async (content) => {
   const projectDir = await prepareProject();
   if (content === 'empty') {
-    // Reuse the content store so a stale article would be visible after deletion.
+    // Exercise a warm build after the last article is removed.
     buildProject(projectDir);
     await rm(join(projectDir, 'src/content/posts'), { recursive: true });
     await writeFile(join(projectDir, 'src/content/x-articles.yaml'), '');
@@ -127,9 +127,12 @@ it.each(['populated', 'empty'])('builds %s content that readers can navigate and
   }
 }, 120_000);
 
-it('fails the build on malformed X article metadata instead of dropping the collection', async () => {
+it.each([
+  ['malformed YAML', "'123':\n  title: AI: Code review\n"],
+  ['invalid status ID', "'../articles': { title: Example, description: Test, publishedAt: '2026-01-01T00:00:00Z' }"],
+])('rejects X article metadata with %s', async (_, source) => {
   const projectDir = await prepareProject();
-  await writeFile(join(projectDir, 'src/content/x-articles.yaml'), "'123':\n  title: AI: Code review\n");
+  await writeFile(join(projectDir, 'src/content/x-articles.yaml'), source);
   const result = spawnSync(process.execPath, [astroCli, 'build'], buildOptions(projectDir));
   expect(result.status).toBe(1);
   expect(result.stdout + result.stderr).toContain('src/content/x-articles.yaml');

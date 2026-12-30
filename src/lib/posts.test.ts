@@ -37,14 +37,13 @@ describe('article links', () => {
       target: '_blank',
       rel: 'noopener',
     });
+  });
+
+  it('preserves every digit of the X status ID in the external link', () => {
     expect(postLink({ id: '2138168137518657897', collection: 'x' })).toEqual({
       href: 'https://x.com/daiksud/status/2138168137518657897',
       target: '_blank',
       rel: 'noopener',
     });
-  });
-
-  it('rejects an X article key that is not a status ID', () => {
-    expect(() => postLink({ id: '../articles', collection: 'x' })).toThrow('Invalid X status ID');
   });
 });
