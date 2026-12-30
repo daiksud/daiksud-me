@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import { parseFeed } from './rss.browser.mjs';
 
 const websiteTitles = new Map([
@@ -82,11 +83,14 @@ async function checkPreview(page, base, path, post) {
   assert.equal(image.status(), 200, `OG-02 served image ${imagePath}`);
   assert.match(meta.mime, /^image\/(png|jpeg|webp|gif)$/, 'OG-02 supported image type');
   assert.equal(image.headers()['content-type'].split(';')[0], meta.mime, `OG-02 hosted media type ${imagePath}`);
+  const body = await image.body();
+  const { format } = await sharp(body).metadata();
+  assert.equal(`image/${format}`, meta.mime, `OG-02 actual image format ${imagePath}`);
   const decoded = await page.evaluate(async (src) => {
     const image = new Image();
     image.src = src;
     await image.decode();
     return [String(image.naturalWidth), String(image.naturalHeight)];
-  }, `data:${meta.mime};base64,${(await image.body()).toString('base64')}`);
+  }, `data:${meta.mime};base64,${body.toString('base64')}`);
   assert.deepEqual(decoded, dimensions, `OG-02 decoded dimensions ${imagePath}`);
 }
