@@ -17,20 +17,25 @@ async function runAcceptance(previewUrl) {
     ];
     for (const [index, [command, args, label]] of commands.entries()) {
       let result;
-      const started = Date.now();
+      const logPath = join(outputRoot, `command-${index + 1}.log`);
+      console.log(`Acceptance ${label} started (${logPath})`);
+      const started = performance.now();
+      const elapsedMs = () => Math.round(performance.now() - started);
       try {
         result = await execute(command, args, {
           timeout: label === 'integration' ? 300_000 : 120_000, maxBuffer: 8 * 1024 * 1024,
           env: { ...process.env, ACCEPTANCE_ARTIFACT_DIR: join(outputRoot, label) },
         });
       } catch (error) {
-        const details = JSON.stringify({ label, elapsedMs: Date.now() - started,
+        const details = JSON.stringify({ label, elapsedMs: elapsedMs(),
           code: error.code, signal: error.signal, killed: error.killed });
-        await writeFile(join(outputRoot, `command-${index + 1}.log`),
+        await writeFile(logPath,
           `${details}\n${error.stack ?? error.message}\n${error.stdout ?? ''}\n${error.stderr ?? ''}`);
         throw error;
       }
-      await writeFile(join(outputRoot, `command-${index + 1}.log`), `${result.stdout}\n${result.stderr}`);
+      const details = JSON.stringify({ label, elapsedMs: elapsedMs(), code: 0 });
+      console.log(`Acceptance passed: ${details}`);
+      await writeFile(logPath, `${details}\n${result.stdout}\n${result.stderr}`);
     }
   } finally {
     await local.close();
