@@ -33,4 +33,4 @@ description: 共有されたページが静的なOpen Graphメタデータとペ
 
 ### 検証範囲
 
-[ビルドテスト](../../tests/content.build.test.mjs)でフィクスチャの静的HTMLと画像を確認します。[ブラウザー受入テスト](../../tests/acceptance/open-graph.browser.mjs)でホーム、記事一覧、タグ一覧、RSSに含まれるサイト内記事のメタデータを確認し、共通画像と記事画像の配信形式と実寸を照合します。デプロイ先の `X-Robots-Tag: noindex` を維持します。外部サービスでのプレビュー表示、キャッシュの無効化、カスタムドメインの有効化は、この契約の範囲外です。
+[ビルドテスト](../../tests/content.build.test.mjs)でフィクスチャの静的HTMLと画像を確認します。[ブラウザー受入テスト](../../tests/acceptance/open-graph.browser.mjs)でホーム、記事一覧、タグ一覧、RSSに含まれるサイト内記事のメタデータを確認し、共通画像と記事画像の配信形式と実寸を照合します。本番の `https://daiksud.me` ではページと共有画像に `noindex` を付けず、Preview では `X-Robots-Tag: noindex` を維持します。外部サービスでのプレビュー表示、キャッシュの無効化、カスタムドメインの有効化は、この契約の範囲外です。

@@ -14,7 +14,8 @@ description: サーバーがHTTP 404を返しながら、読者が存在しな�
 - Then: 応答のステータスはHTTP 404である
 - And: 要求したURLはリダイレクトされない
 - And: ページが見つからなかったことを画面で説明する
-- And: 既存の共通ナビゲーションとホスティング環境のnoindexポリシーを維持する
+- And: 共通ナビゲーションを維持する
+- And: 本番では `noindex` を付けず、Preview では `X-Robots-Tag: noindex` を付ける
 
 ### Scenario: NOTFOUND-02 JavaScriptなしで別のページへ移動する
 

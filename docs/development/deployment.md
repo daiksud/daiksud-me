@@ -19,6 +19,15 @@ GitHub Actions は成功したデプロイを記録し、PR の検証に使い�
 
 Worker 名、チェック名、Preview のドメインは GitHub の所有者名やリポジトリ名とは独立した設定です。
 
+### 検索エンジン向けの設定
+
+[配信ヘッダー](../../public/_headers)で全ホストに `X-Robots-Tag: noindex` を設定し、
+本番の `https://daiksud.me/*` だけでこのヘッダーを削除します。
+通常の `workers.dev` URL と Preview は検索結果から除外します。
+
+本番反映後は `pnpm run test:acceptance https://daiksud.me/` でページ、共有画像、RSS、404 の応答を確認します。
+ローカルのテストサーバーは配信ヘッダーを再現しません。
+
 ### Workers Builds の設定
 
 Worker の **Settings → Build** で現在の値を確認します。リポジトリの変更だけではこの設定は更新されません。
